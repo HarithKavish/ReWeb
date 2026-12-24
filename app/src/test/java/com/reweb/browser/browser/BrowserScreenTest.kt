@@ -54,7 +54,7 @@ class BrowserScreenTest {
     fun closeScreens() = screens.forEach { runCatching { it.pause().stop().destroy() } }
 
     private fun BrowserActivity.webView(): WebView? =
-        findViewById<ViewGroup>(R.id.contentContainer).getChildAt(0) as? WebView
+        findViewById<ViewGroup>(R.id.pageFrame).getChildAt(0) as? WebView
 
     private fun BrowserActivity.text(id: Int) = findViewById<TextView>(id).text.toString()
 
@@ -108,17 +108,19 @@ class BrowserScreenTest {
     }
 
     @Test
-    fun `nothing on a page lies under the floating bar`() {
+    fun `the page and the start screen fill the screen behind both pills`() {
         val screen = browser("https://a.example/")
         settle()
-        val bar = screen.findViewById<View>(R.id.bottomBar)
-        val content = bar.parent as View
-        // The margin and not the page's own edge: the simulated WebView never takes a size.
-        val margin = (screen.webView()!!.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
-        assertTrue("page ends at ${content.height - margin}, bar starts at ${bar.top}",
-            bar.top > 0 && content.height - margin <= bar.top)
-        assertEquals("the start screen goes under it", content.height,
-            browser().also { settle() }.findViewById<View>(R.id.homeView).height)
+        val whole = screen.findViewById<View>(R.id.rootContainer).height
+        val content = screen.findViewById<View>(R.id.contentContainer)
+        assertEquals(whole, content.height)
+        assertEquals(whole, screen.findViewById<View>(R.id.pageFrame).height)
+        assertNull("nothing is painted round the address pill", screen.findViewById<View>(R.id.topBar).background)
+        assertNull(screen.findViewById<View>(R.id.topChrome).background)
+
+        val start = browser().also { settle() }.findViewById<View>(R.id.homeView)
+        assertEquals(whole, start.height)
+        assertEquals("its first line is clear of the pill", screen.findViewById<View>(R.id.topBar).height, start.paddingTop)
     }
 
     @Test

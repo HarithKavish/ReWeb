@@ -140,8 +140,14 @@ Two themes (light and dark, or the phone's own) and two styles (Default and Glas
   plane to WCAG AA in both themes, and Glassy over a pure black and a pure white wallpaper.
 - **Light and dark change in place in the browser.** Its controls are made again round the
   same live page. The other screens hold nothing worth keeping and are simply remade.
-- **The bottom bar floats over the start screen, but a web page ends above it.** A site's
-  own bottom controls, a chat box for one, would otherwise sit under it out of reach.
+- **Only the two pills are solid; a page fills the screen and scrolls behind both.**
+  `PageFrame` places it. At the very top and bottom the whole page slides clear by the
+  height of the bar, as if it had that much blank margin, so every line can be brought out.
+- **What a site pins to an edge is never left under a pill.** `PageEdges` asks the page what
+  it has along its edges after a load, a scroll or a tap. A pinned header or bottom bar, or a
+  page that does not scroll as a whole, is placed clear of the pills, and the strip round
+  them takes the page's own colour. So is any page until it has answered, and every page
+  while JavaScript is off.
 - **Blur needs a translucent window theme**, set at run time and only from Android 12. The
   manifest theme stays opaque, so the system still stops the screen underneath.
 
@@ -229,8 +235,8 @@ traversal, error-page escaping, download-folder sanitisation, OAuth URL
 detection, `intent:` URI sanitisation, and the history / bookmark / web app /
 site-settings / settings / download stores against real SQLite and
 SharedPreferences. Also text contrast in every look, and, on simulated Android 5.1 and
-13, that tabs survive a change of theme or style, that a page never lies under the
-bottom bar, and that every menu tile is visible.
+13, that tabs survive a change of theme or style, that a page scrolls behind the pills
+and can always be brought out from under them, and that every menu tile is visible.
 
 **Verified by building** — the project compiles, lints and packages an installable
 APK.

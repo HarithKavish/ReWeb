@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What a tile in the browser menu does; see ui/MenuSheet.kt. -->
 <resources>
+    <item name="page_fit" type="id" />
     <item name="menu_new_tab" type="id" />
     <item name="menu_new_private_tab" type="id" />
     <item name="menu_bookmark" type="id" />

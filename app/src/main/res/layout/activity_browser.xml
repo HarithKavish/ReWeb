@@ -5,9 +5,8 @@
   soft keyboard. Everything is plain LinearLayout/FrameLayout: no nested weights,
   no ConstraintLayout, so the whole screen measures in a single pass.
 
-  The bottom island floats: the start screen scrolls under it. A web page stops above it
-  instead (BrowserActivity gives it that margin), since a site's own bottom controls, a chat
-  box for one, would otherwise be covered with no way to reach them.
+  Only the pills are solid. The page and the start screen fill the screen and scroll behind
+  both; PageFrame sees to it that nothing on a page ends up under a pill for good.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -15,119 +14,21 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/browserChrome"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <!-- Address row: one pill holding the page's security, its address and reload. -->
-        <FrameLayout
-            android:id="@+id/topBar"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/top_bar_height"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <LinearLayout
-                android:id="@+id/addressPill"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/address_pill_height"
-                android:layout_gravity="center_vertical"
-                android:background="@drawable/bg_url_field"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageButton
-                    android:id="@+id/securityButton"
-                    style="@style/ToolbarButton"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/security_neutral"
-                    android:src="@drawable/ic_globe" />
-
-                <EditText
-                    android:id="@+id/urlBar"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@null"
-                    android:gravity="center_vertical"
-                    android:hint="@string/url_bar_hint"
-                    android:imeOptions="actionGo|flagNoExtractUi"
-                    android:inputType="textUri|textNoSuggestions"
-                    android:maxLines="1"
-                    android:padding="0dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="?attr/rwInk"
-                    android:textColorHint="?attr/rwInkQuiet"
-                    android:textSize="16sp"
-                    android:autofillHints=""
-                    tools:ignore="LabelFor" />
-
-                <ImageButton
-                    android:id="@+id/reloadButton"
-                    style="@style/ToolbarButton"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/action_reload"
-                    android:src="@drawable/ic_reload" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- Shown when the installed WebView predates the modern baseline. -->
-        <LinearLayout
-            android:id="@+id/compatBanner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="4dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:id="@+id/compatBannerText"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="?attr/rwInk"
-                android:textSize="13sp"
-                tools:text="This device's WebView is Chromium 61." />
-
-            <Button
-                android:id="@+id/compatBannerDetails"
-                style="?attr/borderlessButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/compat_warning_details"
-                android:textAllCaps="false"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="14sp" />
-
-            <ImageButton
-                android:id="@+id/compatBannerDismiss"
-                style="@style/ToolbarButton"
-                android:contentDescription="@string/compat_warning_dismiss"
-                android:padding="14dp"
-                android:src="@drawable/ic_close" />
-        </LinearLayout>
-
-        <!-- Page content. The engine view is added here at runtime. -->
+        <!-- Fills the screen. The engine view is added to the page frame at runtime. -->
         <FrameLayout
             android:id="@+id/contentContainer"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="match_parent">
+
+            <com.reweb.browser.browser.PageFrame
+                android:id="@+id/pageFrame"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
             <include
                 android:id="@+id/homeView"
@@ -227,7 +128,117 @@
                     android:src="@drawable/ic_menu" />
             </LinearLayout>
         </FrameLayout>
-    </LinearLayout>
+
+        <!-- Lies over the page. Only the pills are drawn and take touches; the rest shows it. -->
+        <LinearLayout
+            android:id="@+id/topChrome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Address row: one pill holding the page's security, its address and reload. -->
+            <FrameLayout
+                android:id="@+id/topBar"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/top_bar_height"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <LinearLayout
+                    android:id="@+id/addressPill"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/address_pill_height"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/bg_url_field"
+                    android:elevation="?attr/rwIslandElevation"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/securityButton"
+                        style="@style/ToolbarButton"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/security_neutral"
+                        android:src="@drawable/ic_globe" />
+
+                    <EditText
+                        android:id="@+id/urlBar"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:gravity="center_vertical"
+                        android:hint="@string/url_bar_hint"
+                        android:imeOptions="actionGo|flagNoExtractUi"
+                        android:inputType="textUri|textNoSuggestions"
+                        android:maxLines="1"
+                        android:padding="0dp"
+                        android:selectAllOnFocus="true"
+                        android:singleLine="true"
+                        android:textColor="?attr/rwInk"
+                        android:textColorHint="?attr/rwInkQuiet"
+                        android:textSize="16sp"
+                        android:autofillHints=""
+                        tools:ignore="LabelFor" />
+
+                    <ImageButton
+                        android:id="@+id/reloadButton"
+                        style="@style/ToolbarButton"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/action_reload"
+                        android:src="@drawable/ic_reload" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Shown when the installed WebView predates the modern baseline. -->
+            <LinearLayout
+                android:id="@+id/compatBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="4dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/compatBannerText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="?attr/rwInk"
+                    android:textSize="13sp"
+                    tools:text="This device's WebView is Chromium 61." />
+
+                <Button
+                    android:id="@+id/compatBannerDetails"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="@string/compat_warning_details"
+                    android:textAllCaps="false"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/compatBannerDismiss"
+                    style="@style/ToolbarButton"
+                    android:contentDescription="@string/compat_warning_dismiss"
+                    android:padding="14dp"
+                    android:src="@drawable/ic_close" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Receives the page's own view during fullscreen video. -->
     <FrameLayout

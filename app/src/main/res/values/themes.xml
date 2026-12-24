@@ -13,6 +13,8 @@
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryDark">@color/status_bar_legacy</item>
         <item name="colorAccent">@color/primary</item>
+        <item name="rwAddressPill">@color/field</item>
+        <item name="rwIsland">@color/card</item>
         <item name="rwCard">@color/card</item>
         <item name="rwField">@color/field</item>
         <item name="rwTonal">@color/tonal</item>
@@ -53,6 +55,8 @@
         <item name="android:windowIsTranslucent">@bool/glass_translucent</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="rwAddressPill">@color/glass_pill</item>
+        <item name="rwIsland">@color/glass_pill</item>
         <item name="rwCard">@color/glass_card</item>
         <item name="rwField">@color/glass_field</item>
         <item name="rwTonal">@color/glass_tonal</item>

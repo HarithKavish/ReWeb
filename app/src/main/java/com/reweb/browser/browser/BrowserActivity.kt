@@ -16,7 +16,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -95,6 +94,7 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
     private var originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
     private var attachedEngineView: View? = null
+    private var shownLoading = false
     private var urlBarHasFocus = false
 
     /** A download waiting on the legacy storage permission. */
@@ -175,6 +175,12 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
             onLaunchWebApp = { profile -> startActivity(com.reweb.browser.webapp.WebAppActivity.intentFor(this, profile.id)) }
         )
         wireToolbar()
+        binding.pageFrame.onLookWanted = { lookAtPage() }
+        fitPageToBars()
+        // The banner about an old engine comes and goes under the address pill.
+        binding.topChrome.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) binding.root.post { fitPageToBars() }
+        }
     }
 
     /**
@@ -191,7 +197,7 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
 
     private fun renewChrome() {
         openSheet?.dismiss()
-        attachedEngineView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        binding.pageFrame.setPage(null)
         attachedEngineView = null
         urlBarHasFocus = false
         dressWindow()
@@ -223,17 +229,43 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         val visibility = if (show) View.VISIBLE else View.GONE
         if (binding.bottomBar.visibility == visibility) return
         binding.bottomBar.visibility = visibility
-        attachedEngineView?.let { it.layoutParams = engineLayoutParams() }
+        fitPageToBars()
     }
 
-    /** Ends the page above the island, so that nothing at the bottom of a site is covered by it. */
-    private fun engineLayoutParams() = FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.MATCH_PARENT
-    ).apply {
-        if (binding.bottomBar.visibility == View.VISIBLE) {
-            bottomMargin = resources.getDimensionPixelSize(R.dimen.island_space)
+    /** Tells the page and the start screen how much of each edge the pills lie over. */
+    private fun fitPageToBars() {
+        val top = maxOf(binding.topChrome.height, resources.getDimensionPixelSize(R.dimen.top_bar_height))
+        val hasIsland = binding.bottomBar.visibility == View.VISIBLE
+        val bottom = if (hasIsland) resources.getDimensionPixelSize(R.dimen.island_space) else 0
+        binding.pageFrame.setBars(top, bottom, keyboardUp = !hasIsland)
+        val home = binding.homeView.root
+        if (home.paddingTop != top) home.setPadding(home.paddingLeft, top, home.paddingRight, home.paddingBottom)
+    }
+
+    /** Asks the page what it has along its edges, and places it to suit. */
+    private fun lookAtPage() {
+        val tab = controller.activeTab ?: return
+        val engine = tab.engine ?: return
+        if (tab.isShowingHome) return
+        engine.evaluateJavaScript(PageEdges.SCRIPT) { answer ->
+            val edges = PageEdges.parse(answer)
+            if (edges != null && !isDestroyed && attachedEngineView === engine.view) {
+                binding.pageFrame.show(edges)
+                tintSystemBars()
+            }
         }
+    }
+
+    /** The system's own bars go on where the page's colour leaves off. */
+    private fun tintSystemBars() {
+        // A playing video hides them, and setting their colours would bring them back.
+        if (fullscreenView != null) return
+        val onPage = binding.homeView.root.visibility != View.VISIBLE
+        Look.dressBars(
+            this,
+            if (onPage) binding.pageFrame.topColor else null,
+            if (onPage) binding.pageFrame.bottomColor else null
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -362,6 +394,7 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         renderUrl(tab)
         renderProgress(tab)
         renderSecurity(tab)
+        followLoading(tab)
         binding.backButton.isEnabled = tab.canGoBack || !tab.isShowingHome
         binding.backButton.alpha = if (binding.backButton.isEnabled) 1f else 0.35f
         binding.forwardButton.isEnabled = tab.canGoForward
@@ -373,6 +406,12 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
             binding.reloadButton.contentDescription =
                 getString(if (tab.isLoading) R.string.action_stop else R.string.action_reload)
         }
+    }
+
+    private fun followLoading(tab: Tab) {
+        if (tab.isLoading == shownLoading) return
+        shownLoading = tab.isLoading
+        if (tab.isLoading) binding.pageFrame.pageStarted() else binding.pageFrame.lookSoon()
     }
 
     override fun onTabListChanged() {
@@ -402,22 +441,20 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
     private fun attachEngineView(tab: Tab) {
         val engineView = tab.engine?.view
         if (attachedEngineView === engineView) return
-
-        attachedEngineView?.let { existing ->
-            (existing.parent as? ViewGroup)?.removeView(existing)
-        }
         attachedEngineView = engineView
-
-        if (engineView == null) return
-        (engineView.parent as? ViewGroup)?.removeView(engineView)
-        // Index 0 keeps the engine below the home view, so toggling home does not
-        // require re-adding the engine.
-        binding.contentContainer.addView(engineView, 0, engineLayoutParams())
+        shownLoading = false
+        (engineView?.parent as? ViewGroup)?.removeView(engineView)
+        // The frame lies below the home view, so toggling home does not require
+        // re-adding the engine.
+        binding.pageFrame.setPage(engineView)
+        if (!tab.isShowingHome) binding.pageFrame.lookSoon()
     }
 
     override fun showHomeScreen(show: Boolean) {
         binding.homeView.root.visibility = if (show) View.VISIBLE else View.GONE
         attachedEngineView?.visibility = if (show) View.GONE else View.VISIBLE
+        binding.pageFrame.invalidate()
+        tintSystemBars()
         if (show) refreshHome()
     }
 
@@ -942,7 +979,6 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
             Look.themeColor(this@BrowserActivity, R.attr.rwInkQuiet)
         }
 
-        if (isPrivate) topBar.setBackgroundResource(R.color.private_page) else topBar.background = null
         addressPill.setBackgroundResource(
             if (isPrivate) R.drawable.bg_url_field_private else R.drawable.bg_url_field
         )
@@ -958,10 +994,7 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         // Its colour depends on the kind of tab too.
         shownSecurityIcon = 0
 
-        Look.dressBars(
-            this@BrowserActivity,
-            if (isPrivate) ContextCompat.getColor(this@BrowserActivity, R.color.private_page) else null
-        )
+        tintSystemBars()
     }
 
     private fun maybeShowCompatibilityBanner() {
