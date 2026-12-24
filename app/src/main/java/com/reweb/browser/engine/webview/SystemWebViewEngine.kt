@@ -33,6 +33,7 @@ class SystemWebViewEngine(context: Context) : BrowserEngine {
     private val mediaBridge = MediaStateBridge(this)
 
     private var userAgentOverride: String? = null
+    private var applied: EngineConfiguration? = null
     private var legacyCdmShimInstalled = false
     private var destroyed = false
     private var lastProgress = 0
@@ -141,6 +142,13 @@ class SystemWebViewEngine(context: Context) : BrowserEngine {
 
     override fun applyConfiguration(config: EngineConfiguration) {
         if (destroyed) return
+        // Asked for on every return to the browser, and nearly always with nothing changed.
+        // The user agent is separate: it can also have been set for one site since.
+        if (config == applied) {
+            setUserAgent(config.userAgent)
+            return
+        }
+        applied = config
         val settings = webView.settings
         settings.javaScriptEnabled = config.javaScriptEnabled
         settings.loadsImagesAutomatically = config.loadImages
@@ -310,14 +318,6 @@ class SystemWebViewEngine(context: Context) : BrowserEngine {
     /** Whether the legacy-CDM compatibility shim is active, for Diagnostics. */
     internal val hasLegacyCdmShim: Boolean get() = legacyCdmShimInstalled
 
-    /**
-     * Read once per engine rather than cached globally: MediaDrm construction is
-     * cheap next to a WebView, and a stale global would survive a device whose
-     * WebView provider changed underneath us.
-     */
-    private fun drmModuleBuildYear(): Int? =
-        runCatching { com.reweb.browser.diagnostics.DrmCapabilities.read().moduleBuildYear }
-            .getOrNull()
 
     internal fun updateProgress(progress: Int) {
         lastProgress = progress
@@ -333,5 +333,19 @@ class SystemWebViewEngine(context: Context) : BrowserEngine {
 
     internal fun setDownloadListener(listener: android.webkit.DownloadListener) {
         if (!destroyed) webView.setDownloadListener(listener)
+    }
+
+    private companion object {
+        /**
+         * The DRM module belongs to the system image, so it cannot change while the app
+         * runs, and asking opens a DRM session. A failed read is not kept: the media
+         * service may only have been restarting.
+         */
+        private var knownDrmModuleBuildYear: Int? = null
+
+        fun drmModuleBuildYear(): Int? = knownDrmModuleBuildYear
+            ?: runCatching { com.reweb.browser.diagnostics.DrmCapabilities.read().moduleBuildYear }
+                .getOrNull()
+                ?.also { knownDrmModuleBuildYear = it }
     }
 }

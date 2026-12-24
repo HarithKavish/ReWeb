@@ -3,27 +3,27 @@ package com.reweb.browser.settings
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.view.MenuItem
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import com.reweb.browser.BuildConfig
 import com.reweb.browser.R
-import com.reweb.browser.ReWebApplication
 import com.reweb.browser.browser.SearchEngine
 import com.reweb.browser.browser.UserAgentMode
 import com.reweb.browser.databinding.ActivityScrollBinding
 import com.reweb.browser.diagnostics.DiagnosticsActivity
 import com.reweb.browser.diagnostics.WebViewInfo
 import com.reweb.browser.privacy.PrivacyManager
+import com.reweb.browser.ui.Finish
+import com.reweb.browser.ui.Look
+import com.reweb.browser.ui.LookActivity
+import com.reweb.browser.ui.ThemeMode
 import com.reweb.browser.webapp.WebAppsActivity
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : LookActivity() {
 
     private lateinit var binding: ActivityScrollBinding
     private lateinit var rows: com.reweb.browser.ui.RowBuilder
-    private val app: ReWebApplication get() = application as ReWebApplication
     private val settings: Settings get() = app.settings
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,12 +41,47 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun build() {
         rows.clear()
+        buildPersonalisation()
         buildGeneral()
         buildPrivacy()
         buildDownloads()
         buildCompatibility()
         buildWebApps()
         buildAbout()
+    }
+
+    private fun buildPersonalisation() {
+        rows.header(getString(R.string.settings_look))
+
+        rows.choiceRow(
+            getString(R.string.settings_theme),
+            listOf(
+                getString(R.string.settings_theme_light),
+                getString(R.string.settings_theme_dark),
+                getString(R.string.settings_theme_system)
+            ),
+            settings.themeMode.ordinal
+        ) { index ->
+            settings.themeMode = ThemeMode.entries[index]
+            app.applyThemeMode()
+        }
+
+        rows.choiceRow(
+            getString(R.string.settings_style),
+            listOf(getString(R.string.settings_style_default), getString(R.string.settings_style_glassy)),
+            settings.finish.ordinal,
+            getString(
+                when {
+                    settings.finish == Finish.DEFAULT -> R.string.settings_style_default_summary
+                    Look.blurs(this) -> R.string.settings_style_glassy_summary
+                    else -> R.string.settings_style_glassy_plain_summary
+                }
+            )
+        ) { index ->
+            settings.finish = Finish.entries[index]
+            // The browser and the other screens change when they are next shown.
+            if (!isFinishing && !isDestroyed) recreate()
+        }
     }
 
     private fun buildGeneral() {
@@ -415,12 +450,4 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(pad, pad / 2, pad, 0)
             addView(view)
         }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) {
-            finish()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
-    }
 }

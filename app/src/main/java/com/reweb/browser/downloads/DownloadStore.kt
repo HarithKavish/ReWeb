@@ -21,7 +21,7 @@ data class DownloadRecord(
 /** Local record of downloads, so the app can show status without polling the system. */
 class DownloadStore(context: Context) {
 
-    private val helper = ReWebDatabase(context)
+    private val helper = ReWebDatabase.of(context)
 
     /**
      * @param systemId the DownloadManager id, or -1 for downloads ReWeb wrote

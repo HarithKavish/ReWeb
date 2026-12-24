@@ -199,16 +199,19 @@ object ErrorPages {
     private fun quoteForJs(raw: String): String =
         "\"" + raw.replace("\\", "\\\\").replace("\"", "\\\"").replace("<", "\\u003C") + "\""
 
-    private const val ACCENT_NEUTRAL = "#5b6b7f"
-    private const val ACCENT_WARNING = "#b06f16"
-    private const val ACCENT_DANGER = "#b3261e"
+    /** The app's own colours, on light and on dark; see res/values and res/values-night. */
+    private class Accent(val light: String, val dark: String)
+
+    private val ACCENT_NEUTRAL = Accent("#123f50", "#cedfe6")
+    private val ACCENT_WARNING = Accent("#735626", "#d9be8a")
+    private val ACCENT_DANGER = Accent("#8f3d2a", "#e8a08c")
 
     /**
      * A single self-contained template. No external CSS, fonts or images: an
      * error page that needs the network to render is not an error page.
      */
     private fun document(
-        accent: String,
+        accent: Accent,
         title: String,
         body: String,
         hint: String,
@@ -237,42 +240,47 @@ object ErrorPages {
             <style>
               :root { color-scheme: light dark; }
               body {
-                margin: 0; padding: 24px;
+                margin: 0; padding: 32px 20px;
                 font-family: sans-serif; font-size: 16px; line-height: 1.5;
-                color: #1b1b1b; background: #ffffff;
+                color: #182028; background: #f4f9fb;
               }
-              .bar { height: 4px; background: $accent; border-radius: 2px; margin-bottom: 20px; }
-              h1 { font-size: 20px; margin: 0 0 12px; color: $accent; }
+              .card {
+                max-width: 560px; margin: 0 auto; padding: 24px;
+                box-sizing: border-box; border-radius: 20px; background: #ffffff;
+              }
+              h1 { font-size: 22px; line-height: 1.3; margin: 0 0 12px; color: ${accent.light}; }
               p { margin: 0 0 12px; }
-              .hint { color: #4a4a4a; }
+              .hint { color: #5a646d; }
               .url {
-                font-size: 13px; color: #5a5a5a; word-break: break-all;
-                border-top: 1px solid #e0e0e0; padding-top: 12px; margin-top: 20px;
+                font-size: 13px; color: #5a646d; word-break: break-all;
+                border-top: 1px solid #dce1e4; padding-top: 16px; margin: 20px 0 0;
               }
               .detail {
                 font-size: 12px; white-space: pre-wrap; word-break: break-word;
-                background: #f3f3f3; padding: 10px; border-radius: 4px; color: #444;
+                background: #e4eef2; padding: 12px; border-radius: 12px; color: #182028;
               }
               button {
-                margin-top: 8px; padding: 10px 18px; font-size: 15px;
-                border: 0; border-radius: 4px; background: $accent; color: #fff;
+                margin: 8px 0 4px; padding: 0 22px; min-height: 48px; font-size: 15px;
+                border: 0; border-radius: 24px; background: ${accent.light}; color: #ffffff;
               }
               @media (prefers-color-scheme: dark) {
-                body { color: #e8e8e8; background: #121212; }
-                .hint { color: #b5b5b5; }
-                .url { color: #9a9a9a; border-top-color: #333; }
-                .detail { background: #1e1e1e; color: #c8c8c8; }
+                body { color: #eef2f4; background: #000000; }
+                .card { background: #121a1f; }
+                h1 { color: ${accent.dark}; }
+                .hint { color: #a4afb6; }
+                .url { color: #a4afb6; border-top-color: #2c3338; }
+                .detail { background: #212b32; color: #eef2f4; }
+                button { background: ${accent.dark}; color: #081f29; }
               }
             </style>
-            </head><body>
-              <div class="bar"></div>
+            </head><body><div class="card">
               <h1>${escapeHtml(title)}</h1>
               <p>${escapeHtml(body)}</p>
               <p class="hint">${escapeHtml(hint)}</p>
               $actionBlock
               $detailBlock
               <p class="url">$safeUrl</p>
-            </body></html>
+            </div></body></html>
         """.trimIndent()
     }
 }

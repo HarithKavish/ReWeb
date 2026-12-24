@@ -77,6 +77,12 @@ protect — it is not anonymity, and ReWeb says so in the UI.
 **Per-site user agents** — default, mobile, desktop or custom, globally or per
 site.
 
+**Personalisation.** Light, dark or the phone's own theme, and two styles: Default,
+which is solid, and Glassy, which is frosted glass over your wallpaper. Android 12 and
+later can blur the wallpaper; older versions get a thicker tint instead. Colours are
+the app's own and never taken from the wallpaper. Switching between light and dark
+leaves open pages as they are; switching style keeps every tab but reloads its page.
+
 **Diagnostics** that run real capability probes inside your device's WebView and
 report PASS, FAIL or UNKNOWN. Never PASS for something it could not measure.
 
@@ -162,6 +168,8 @@ The whole app is built around not having much memory.
   system grants — one on a low-RAM device, up to four on a generous one. Extra
   tabs keep their URL, title and navigation history but release their engine, and
   restore transparently when you return to them.
+- **The start screen costs no WebView.** A tab gets its engine when it first opens a
+  page, so ReWeb opens to something usable before the slowest part has begun.
 - **Memory pressure is handled.** Inactive tabs are suspended before the system
   starts killing the process.
 - **No background services** except the media notification, which runs only while
@@ -205,7 +213,7 @@ codes. *Settings → Privacy → Clear browsing data* removes any of it.
 
 ## Status
 
-Version 0.1.0. See [ARCHITECTURE.md § Verification status](ARCHITECTURE.md#verification-status)
+Released versions are listed under this repository's releases. See [ARCHITECTURE.md § Verification status](ARCHITECTURE.md#verification-status)
 for what has been tested and what has not.
 
 ## Licence

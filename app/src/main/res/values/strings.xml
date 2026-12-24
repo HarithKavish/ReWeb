@@ -10,6 +10,7 @@
     <string name="action_home">Home</string>
     <string name="action_tabs">Tabs</string>
     <string name="action_menu">Menu</string>
+    <string name="action_more">More options</string>
     <string name="action_close">Close</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_ok">OK</string>
@@ -224,6 +225,18 @@
     <string name="web_app_never_used">Not opened yet</string>
 
     <!-- Settings: general -->
+    <string name="settings_look">Personalisation</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_style">Style</string>
+    <string name="settings_style_default">Default</string>
+    <string name="settings_style_glassy">Glassy</string>
+    <string name="settings_style_default_summary">Solid pages and cards</string>
+    <string name="settings_style_glassy_summary">Frosted glass over your wallpaper</string>
+    <string name="settings_style_glassy_plain_summary">Tinted glass over your wallpaper. This phone does not blur it.</string>
+
     <string name="settings_general">General</string>
     <string name="settings_home_page">Home page</string>
     <string name="settings_home_page_native">ReWeb start screen</string>

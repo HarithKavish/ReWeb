@@ -1,6 +1,7 @@
 package com.reweb.browser
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import com.reweb.browser.bookmarks.BookmarkStore
 import com.reweb.browser.browser.SearchEngine
@@ -10,11 +11,14 @@ import com.reweb.browser.downloads.DownloadStore
 import com.reweb.browser.history.HistoryStore
 import com.reweb.browser.settings.Settings
 import com.reweb.browser.settings.SiteSettingsStore
+import com.reweb.browser.ui.Finish
+import com.reweb.browser.ui.ThemeMode
 import com.reweb.browser.webapp.WebAppStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -43,6 +47,25 @@ class StoresTest {
         DownloadStore(context).clear()
         WebAppStore(context).clear()
         SiteSettingsStore(context).clear()
+    }
+
+    // --- Personalisation ---
+
+    @Test
+    fun `the look starts as the phone's own and solid, also when what is stored is unknown`() {
+        val settings = Settings(context)
+        assertEquals(ThemeMode.SYSTEM, settings.themeMode)
+        assertEquals(Finish.DEFAULT, settings.finish)
+
+        settings.themeMode = ThemeMode.DARK
+        settings.finish = Finish.GLASSY
+        assertEquals(ThemeMode.DARK, Settings(context).themeMode)
+        assertEquals(Finish.GLASSY, Settings(context).finish)
+
+        context.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString("theme_mode", "SEPIA").putString("finish", "").commit()
+        assertEquals(ThemeMode.SYSTEM, settings.themeMode)
+        assertEquals(Finish.DEFAULT, settings.finish)
     }
 
     // --- History ---
@@ -383,5 +406,63 @@ class StoresTest {
             localUri = "/storage/export.csv"
         )
         assertEquals(DownloadStatus.COMPLETE, store.all().first().status)
+    }
+
+    // --- What the start screen reads ---
+
+    private fun fillHistory(rows: Int, url: (Int) -> String) {
+        val db = (context as ReWebApplication).database.writableDatabase
+        db.beginTransaction()
+        repeat(rows) { i ->
+            db.execSQL("INSERT INTO history (url, title, visited_at) VALUES (?, ?, ?)", arrayOf(url(i), "t$i", i))
+        }
+        db.setTransactionSuccessful()
+        db.endTransaction()
+    }
+
+    @Test
+    fun `history keeps the newest entries at its limit`() {
+        val store = HistoryStore(context)
+        fillHistory(HistoryStore.MAX_ENTRIES + 5) { "https://$it.example" }
+        store.recordVisit("https://new.example", "New")
+
+        assertEquals(HistoryStore.MAX_ENTRIES, store.count())
+        val kept = store.recent(HistoryStore.MAX_ENTRIES).map { it.url }
+        assertEquals("https://new.example", kept.first())
+        assertEquals("https://6.example", kept.last())
+    }
+
+    @Test
+    fun `recent sites are found even behind many visits to one site`() {
+        val store = HistoryStore(context)
+        fillHistory(HistoryStore.NEWEST_SCANNED + 60) { if (it < 50) "https://$it.example" else "https://same.example" }
+
+        assertEquals(
+            listOf("https://same.example", "https://49.example", "https://48.example"),
+            store.recentDistinctSites(3).map { it.url }
+        )
+        assertEquals(listOf("https://same.example"), store.recentDistinctSites(1).map { it.url })
+    }
+
+    @Test
+    fun `the start screen gets only the newest bookmarks`() {
+        val store = BookmarkStore(context)
+        (1..5).forEach { store.add("https://$it.example", "B$it"); Thread.sleep(2) }
+        assertEquals(listOf("B5", "B4"), store.newest(2).map { it.title })
+        assertTrue(store.isBookmarked("https://3.example"))
+        assertFalse(store.isBookmarked("https://9.example"))
+    }
+
+    @Test
+    fun `a web app's icon is decoded once and forgotten with the app`() {
+        val store = WebAppStore(context)
+        val icon = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
+        val app = store.install("A", "https://a.example", icon, null, UserAgentMode.DEFAULT)!!
+        val first = store.icon(app)
+        assertNotNull(first)
+        assertSame(first, store.icon(app))
+
+        store.remove(app.id)
+        assertNull(store.icon(app))
     }
 }

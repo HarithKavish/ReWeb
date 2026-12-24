@@ -134,6 +134,8 @@ class BrowserController(
         if (url == null) {
             tab.isShowingHome = true
             if (activate) host.showHomeScreen(true)
+        } else if (activate && tab.engine == null) {
+            host.showMessage(context.getString(com.reweb.browser.R.string.error_engine_unavailable))
         }
         return tab
     }
@@ -173,7 +175,7 @@ class BrowserController(
 
     fun navigate(url: String) {
         val tab = activeTab ?: openNewTab()
-        val engine = tabManager.ensureEngine(tab)
+        val engine = tabManager.ensureEngine(tab, reloadLastUrl = false)
         if (engine == null) {
             host.showMessage(context.getString(com.reweb.browser.R.string.error_engine_unavailable))
             return
@@ -304,6 +306,22 @@ class BrowserController(
         }
         return urls.size
     }
+
+    /** Everything a new browser screen needs to carry on where this one stops. */
+    fun handOver(): Handover =
+        Handover(tabManager.handOver(), sslBypassedHosts.toSet(), oauthPrompted.toSet())
+
+    fun takeOver(handover: Handover): Boolean {
+        sslBypassedHosts.addAll(handover.sslBypassedHosts)
+        oauthPrompted.addAll(handover.oauthPrompted)
+        return tabManager.takeOver(handover.tabs)
+    }
+
+    class Handover internal constructor(
+        internal val tabs: TabManager.Handover,
+        internal val sslBypassedHosts: Set<String>,
+        internal val oauthPrompted: Set<String>
+    )
 
     fun destroy() {
         tabManager.closeAll()

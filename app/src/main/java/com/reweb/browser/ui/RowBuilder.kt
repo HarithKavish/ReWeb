@@ -3,6 +3,9 @@ package com.reweb.browser.ui
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
+import com.reweb.browser.R
+import com.reweb.browser.databinding.ItemChoiceRowBinding
 import com.reweb.browser.databinding.ItemSectionHeaderBinding
 import com.reweb.browser.databinding.ItemSettingRowBinding
 
@@ -18,14 +21,54 @@ class RowBuilder(private val container: LinearLayout) {
 
     private val inflater: LayoutInflater = LayoutInflater.from(container.context)
 
+    /** The rounded card the rows of the present section are going into. */
+    private var card: LinearLayout? = null
+
     fun clear() {
         container.removeAllViews()
+        card = null
     }
 
     fun header(title: CharSequence) {
         val binding = ItemSectionHeaderBinding.inflate(inflater, container, false)
         binding.sectionHeader.text = title
         container.addView(binding.root)
+        card = null
+    }
+
+    private fun card(): LinearLayout = card ?: LinearLayout(container.context).also { made ->
+        made.orientation = LinearLayout.VERTICAL
+        made.setBackgroundResource(R.drawable.bg_card)
+        // Rounds the press highlight of the first and last rows too.
+        made.clipToOutline = true
+        made.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        made.dividerDrawable = ContextCompat.getDrawable(container.context, R.drawable.divider_row)
+        val side = container.resources.getDimensionPixelSize(R.dimen.screen_padding)
+        container.addView(
+            made,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(side, 0, side, 0) }
+        )
+        card = made
+    }
+
+    /** Two or three values, all in view on one pill. */
+    fun choiceRow(
+        title: CharSequence,
+        labels: List<String>,
+        selected: Int,
+        summary: CharSequence? = null,
+        onSelected: (Int) -> Unit
+    ) {
+        val binding = ItemChoiceRowBinding.inflate(inflater, card(), true)
+        binding.choiceTitle.text = title
+        if (!summary.isNullOrBlank()) {
+            binding.choiceSummary.visibility = View.VISIBLE
+            binding.choiceSummary.text = summary
+        }
+        binding.choicePill.setChoices(labels, selected, onSelected)
     }
 
     /** A tappable row with an optional summary line. */
@@ -34,7 +77,7 @@ class RowBuilder(private val container: LinearLayout) {
         summary: CharSequence? = null,
         onClick: (() -> Unit)? = null
     ): ItemSettingRowBinding {
-        val binding = ItemSettingRowBinding.inflate(inflater, container, false)
+        val binding = ItemSettingRowBinding.inflate(inflater, card(), false)
         binding.settingTitle.text = title
         bindSummary(binding, summary)
         if (onClick == null) {
@@ -43,7 +86,7 @@ class RowBuilder(private val container: LinearLayout) {
         } else {
             binding.settingRow.setOnClickListener { onClick() }
         }
-        container.addView(binding.root)
+        card().addView(binding.root)
         return binding
     }
 
@@ -64,7 +107,7 @@ class RowBuilder(private val container: LinearLayout) {
         checked: Boolean,
         onChanged: (Boolean) -> Unit
     ) {
-        val binding = ItemSettingRowBinding.inflate(inflater, container, false)
+        val binding = ItemSettingRowBinding.inflate(inflater, card(), false)
         binding.settingTitle.text = title
         bindSummary(binding, summary)
         binding.settingSwitch.visibility = View.VISIBLE
@@ -74,17 +117,17 @@ class RowBuilder(private val container: LinearLayout) {
             binding.settingSwitch.isChecked = next
             onChanged(next)
         }
-        container.addView(binding.root)
+        card().addView(binding.root)
     }
 
     fun note(text: CharSequence) {
-        val binding = ItemSettingRowBinding.inflate(inflater, container, false)
+        val binding = ItemSettingRowBinding.inflate(inflater, card(), false)
         binding.settingTitle.visibility = View.GONE
         binding.settingSummary.visibility = View.VISIBLE
         binding.settingSummary.text = text
         binding.settingRow.isClickable = false
         binding.settingRow.background = null
-        container.addView(binding.root)
+        card().addView(binding.root)
     }
 
     private fun bindSummary(binding: ItemSettingRowBinding, summary: CharSequence?) {

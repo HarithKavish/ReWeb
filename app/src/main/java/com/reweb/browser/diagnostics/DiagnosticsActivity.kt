@@ -8,13 +8,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.MenuItem
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import com.reweb.browser.BuildConfig
 import com.reweb.browser.R
-import com.reweb.browser.ReWebApplication
 import com.reweb.browser.browser.BrowserActivity
 import com.reweb.browser.browser.TabManager
 import com.reweb.browser.databinding.ActivityScrollBinding
@@ -24,6 +21,7 @@ import com.reweb.browser.engine.WebPermissionRequest
 import com.reweb.browser.engine.WebPermissionKind
 import com.reweb.browser.engine.EngineClient
 import com.reweb.browser.engine.webview.SystemWebViewEngine
+import com.reweb.browser.ui.LookActivity
 import com.reweb.browser.ui.RowBuilder
 
 /**
@@ -34,11 +32,10 @@ import com.reweb.browser.ui.RowBuilder
  * legacy hardware can tell its user. Every capability line comes from running
  * real code in the engine — see [CompatibilityTest].
  */
-class DiagnosticsActivity : AppCompatActivity() {
+class DiagnosticsActivity : LookActivity() {
 
     private lateinit var binding: ActivityScrollBinding
     private lateinit var rows: RowBuilder
-    private val app: ReWebApplication get() = application as ReWebApplication
 
     /**
      * A hidden engine used purely to run the probes. It is never shown and is
@@ -310,14 +307,6 @@ class DiagnosticsActivity : AppCompatActivity() {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("ReWeb diagnostics", report))
         Toast.makeText(this, R.string.diagnostics_copied, Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) {
-            finish()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
     }
 
     override fun onDestroy() {

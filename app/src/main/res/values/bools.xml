@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Android 12 and later can blur what is behind a window, but only for one whose theme is
+      translucent. Older versions stay opaque: a translucent window keeps the screen behind it
+      alive, which is memory a phone without the blur would spend for nothing.
+    -->
+    <bool name="glass_translucent">false</bool>
+</resources>

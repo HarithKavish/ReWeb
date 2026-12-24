@@ -40,6 +40,8 @@ each other:
 | `PermissionCoordinator` | Site permission prompt ↔ Android runtime permission |
 | `FileChooserCoordinator` | `<input type="file">` via the system picker |
 | `MediaPlaybackService` | Background audio and transport controls |
+| `Look` / `LookActivity` | Theme and style: which colours, window and system bars a screen gets |
+| `Sheet` / `MenuSheet` | The menu and the tab list, rising from the bottom edge |
 
 ## The engine boundary
 
@@ -104,6 +106,8 @@ be taken away:
 - **Live budget** — `computeMaxLiveEngines()` reads `ActivityManager.memoryClass`
   and `isLowRamDevice`: 1 engine on a low-RAM device, 2 below 96 MB heap, 3 below
   192 MB, 4 above.
+- **Start screen** — a tab showing it has no engine, and gets one when it first opens a
+  page. Nothing was taken from such a tab, so it is not shown as suspended.
 - **Suspending** — save the navigation history into a `Bundle`, destroy the
   engine, keep everything the tab list needs to display. The active tab is never
   suspended.
@@ -116,6 +120,30 @@ be taken away:
 
 Session restore creates tabs *unactivated*, so reopening twenty tabs costs one
 WebView rather than twenty.
+
+**When the screen itself is replaced** — a new style, or a change of language — every
+tab is suspended, the open one included, and handed to the new screen in memory
+(`TabManager.handOver` / `takeOver`). An engine belongs to the window it was made for; a
+tab does not. Private tabs travel the same way and are still never written down.
+
+## Look
+
+Two themes (light and dark, or the phone's own) and two styles (Default and Glassy).
+
+- **Colours** live in `values/colors.xml` and `values-night/colors.xml`. They are the
+  store website's and the Store app's palettes; change them there first.
+- **Planes and inks are theme attributes** (`values/attrs.xml`), because one set of
+  layouts is drawn in both styles. Glassy swaps solid planes for see-through ones over
+  the wallpaper, which Android itself draws behind the window. Whatever lies over other
+  content (sheets, dialogs, menus) stays solid.
+- **Contrast is a test, not a judgement**: `LookContrastTest` holds every ink on every
+  plane to WCAG AA in both themes, and Glassy over a pure black and a pure white wallpaper.
+- **Light and dark change in place in the browser.** Its controls are made again round the
+  same live page. The other screens hold nothing worth keeping and are simply remade.
+- **The bottom bar floats over the start screen, but a web page ends above it.** A site's
+  own bottom controls, a chat box for one, would otherwise sit under it out of reach.
+- **Blur needs a translucent window theme**, set at run time and only from Android 12. The
+  manifest theme stays opaque, so the system still stops the screen underneath.
 
 ## Threading
 
@@ -200,7 +228,9 @@ engines, user-agent construction, download filename handling including path
 traversal, error-page escaping, download-folder sanitisation, OAuth URL
 detection, `intent:` URI sanitisation, and the history / bookmark / web app /
 site-settings / settings / download stores against real SQLite and
-SharedPreferences.
+SharedPreferences. Also text contrast in every look, and, on simulated Android 5.1 and
+13, that tabs survive a change of theme or style, that a page never lies under the
+bottom bar, and that every menu tile is visible.
 
 **Verified by building** — the project compiles, lints and packages an installable
 APK.
@@ -240,7 +270,8 @@ caught, and they are worth recording because each one is a category:
    the fix is actually possible. *Category: a correct error message that leaves the
    user no action.*
 
-**Still not verified** — Android 6.0 and 7.x specifically, and any device with a
+**Still not verified** — Glassy's blur on a real screen (the simulator says only that it
+was asked for), and the redesign as a whole on the Galaxy J2 above. Also Android 6.0 and 7.x specifically, and any device with a
 Widevine CDM present. The instrumentation tests in `app/src/androidTest` need a
 device or emulator:
 

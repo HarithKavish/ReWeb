@@ -10,17 +10,22 @@
         android:id="@+id/searchField"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="12dp"
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="@dimen/screen_padding"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_url_field"
         android:hint="@string/history_search_hint"
         android:imeOptions="actionSearch|flagNoExtractUi"
         android:inputType="text"
         android:maxLines="1"
-        android:minHeight="40dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
+        android:minHeight="@dimen/address_pill_height"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
         android:singleLine="true"
-        android:textSize="15sp"
+        android:textColor="?attr/rwInk"
+        android:textColorHint="?attr/rwInkQuiet"
+        android:textSize="16sp"
         android:visibility="gone"
         android:autofillHints=""
         tools:ignore="LabelFor"
@@ -32,16 +37,26 @@
         android:layout_height="wrap_content"
         android:padding="32dp"
         android:textAlignment="center"
-        android:textColor="?android:attr/textColorSecondary"
+        android:textColor="?attr/rwInkQuiet"
         android:textSize="15sp"
         android:visibility="gone"
         tools:text="No bookmarks yet."
         tools:visibility="visible" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/list"
+    <!-- The frame takes the height left; the card inside it is only as tall as its rows. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:scrollbars="vertical" />
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:layout_marginBottom="@dimen/screen_padding"
+            android:background="@drawable/bg_card"
+            android:scrollbars="vertical" />
+    </FrameLayout>
 </LinearLayout>

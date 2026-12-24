@@ -6,31 +6,28 @@
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/homeRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/page_background"
-    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:paddingBottom="76dp"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingBottom="24dp">
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/homeTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="@dimen/screen_padding"
-            android:paddingTop="28dp"
-            android:paddingEnd="@dimen/screen_padding"
-            android:paddingBottom="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
             android:text="@string/app_name"
-            android:textColor="@color/primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:textColor="?attr/rwInk"
+            android:textSize="32sp" />
 
         <!-- Explains what a private tab does, and does not, protect. -->
         <LinearLayout
@@ -38,36 +35,37 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/screen_padding"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginEnd="@dimen/screen_padding"
-            android:background="@drawable/bg_tab_active"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:padding="12dp"
+            android:padding="16dp"
             android:visibility="gone"
             tools:visibility="visible">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:drawablePadding="8dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/home_private_title"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textColor="?attr/rwInk"
+                android:textSize="16sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:text="@string/home_private_body"
-                android:textSize="13sp" />
+                android:textColor="?attr/rwInkQuiet"
+                android:textSize="14sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="6dp"
+                android:paddingTop="8dp"
                 android:text="@string/home_private_caveat"
-                android:textColor="@color/insecure"
-                android:textSize="13sp" />
+                android:textColor="@color/caution"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <TextView
@@ -77,61 +75,57 @@
 
         <TextView
             android:id="@+id/webAppsEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="@dimen/screen_padding"
-            android:paddingEnd="@dimen/screen_padding"
-            android:text="@string/home_empty_web_apps"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            style="@style/HomeEmpty"
+            android:text="@string/home_empty_web_apps" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/webAppsList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:nestedScrollingEnabled="false" />
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:background="@drawable/bg_card"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never" />
 
         <TextView
+            android:id="@+id/bookmarksHeader"
             style="@style/SectionHeader"
             android:text="@string/home_bookmarks" />
 
         <TextView
             android:id="@+id/bookmarksEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="@dimen/screen_padding"
-            android:paddingEnd="@dimen/screen_padding"
-            android:text="@string/home_empty_bookmarks"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            style="@style/HomeEmpty"
+            android:text="@string/home_empty_bookmarks" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/bookmarksList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false" />
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:background="@drawable/bg_card"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never" />
 
         <TextView
+            android:id="@+id/recentHeader"
             style="@style/SectionHeader"
             android:text="@string/home_recent" />
 
         <TextView
             android:id="@+id/recentEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="@dimen/screen_padding"
-            android:paddingEnd="@dimen/screen_padding"
-            android:text="@string/home_empty_recent"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            style="@style/HomeEmpty"
+            android:text="@string/home_empty_recent" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recentList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false" />
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:background="@drawable/bg_card"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never" />
     </LinearLayout>
 </ScrollView>

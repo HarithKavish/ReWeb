@@ -6,24 +6,26 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.PopupMenu
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.reweb.browser.R
-import com.reweb.browser.ReWebApplication
 import com.reweb.browser.auth.AuthHandoff
 import com.reweb.browser.databinding.ActivityBrowserBinding
 import com.reweb.browser.databinding.SheetTabsBinding
@@ -48,6 +50,11 @@ import com.reweb.browser.intents.ExternalIntents
 import com.reweb.browser.media.MediaPlaybackService
 import com.reweb.browser.settings.SettingsActivity
 import com.reweb.browser.settings.SitePermissionStore
+import com.reweb.browser.ui.Look
+import com.reweb.browser.ui.LookActivity
+import com.reweb.browser.ui.MenuSheet
+import com.reweb.browser.ui.MenuTile
+import com.reweb.browser.ui.Sheet
 import com.reweb.browser.webapp.WebAppInstaller
 import com.reweb.browser.webapp.WebAppsActivity
 
@@ -59,7 +66,7 @@ import com.reweb.browser.webapp.WebAppsActivity
  * genuinely presentation — dialogs, the toolbar, fullscreen window flags, and
  * the activity-result plumbing that file pickers and runtime permissions need.
  */
-class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlaybackService.Commands {
+class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackService.Commands {
 
     private lateinit var binding: ActivityBrowserBinding
     private lateinit var controller: BrowserController
@@ -69,7 +76,19 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
     private lateinit var permissions: PermissionCoordinator
     private lateinit var webAppInstaller: WebAppInstaller
 
-    private val app: ReWebApplication get() = application as ReWebApplication
+    override val glassTheme: Int = R.style.Theme_ReWeb_Glass
+
+    /** Whether the controls on screen were made for dark; see [onConfigurationChanged]. */
+    private var chromeIsDark = false
+    private var chromeIsOutdated = false
+
+    /** Set while the start screen's lists are up to date; see [refreshHome]. */
+    private var homeFreshFor: Boolean? = null
+    private var openSheet: Sheet? = null
+
+    /** What the toolbar shows now, so that a progress tick does not redraw what has not changed. */
+    private var shownReloadIcon = 0
+    private var shownSecurityIcon = 0
 
     private var fullscreenView: View? = null
     private var exitFullscreenCallback: (() -> Unit)? = null
@@ -100,8 +119,6 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityBrowserBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
         downloadController = DownloadController(this, app.settings, app.downloadStore)
         fileChooser = FileChooserCoordinator(this, fileChooserLauncher)
@@ -117,6 +134,38 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
             host = this
         )
 
+        buildChrome()
+        hideIslandUnderKeyboard()
+
+        // Camera captures from a previous run are dead weight; the page that
+        // requested them is long gone.
+        FileChooserCoordinator.clearStagedUploads(this)
+
+        setupBackHandling()
+
+        MediaPlaybackService.setCommandHandler(this)
+
+        // When this screen replaces itself, its tabs carry on, and the link that first
+        // opened it is already among them.
+        @Suppress("DEPRECATION")
+        val handover = lastCustomNonConfigurationInstance as? BrowserController.Handover
+        val carriedOn = handover != null && controller.takeOver(handover)
+        if (!carriedOn && !handleIntent(intent, isColdStart = true)) {
+            val restored = controller.restoreSession()
+            if (restored == 0) controller.openNewTab()
+        }
+        maybeShowCompatibilityBanner()
+    }
+
+    /** Makes the controls, for the first time or again in other colours. */
+    private fun buildChrome() {
+        chromeIsDark = Look.isDark(this)
+        chromeIsOutdated = false
+        shownReloadIcon = 0
+        shownSecurityIcon = 0
+        homeFreshFor = null
+        binding = ActivityBrowserBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         homeScreen = HomeScreenController(
             binding = binding.homeView,
             webAppStore = app.webAppStore,
@@ -125,22 +174,66 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
             onNavigate = { url -> controller.navigate(url) },
             onLaunchWebApp = { profile -> startActivity(com.reweb.browser.webapp.WebAppActivity.intentFor(this, profile.id)) }
         )
-
-        // Camera captures from a previous run are dead weight; the page that
-        // requested them is long gone.
-        FileChooserCoordinator.clearStagedUploads(this)
-
         wireToolbar()
-        setupBackHandling()
+    }
 
-        MediaPlaybackService.setCommandHandler(this)
+    /**
+     * Light and dark change in place. Making the whole screen anew, as the others do, would
+     * reload every open page and lose what was typed into it.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!this::binding.isInitialized || chromeIsDark == Look.isDark(this)) return
+        chromeIsOutdated = true
+        // A playing video keeps the view it is in; the colours can wait until it is left.
+        if (fullscreenView == null) renewChrome()
+    }
 
-        val opened = handleIntent(intent, isColdStart = true)
-        if (!opened) {
-            val restored = controller.restoreSession()
-            if (restored == 0) controller.openNewTab()
-        }
+    private fun renewChrome() {
+        openSheet?.dismiss()
+        attachedEngineView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        attachedEngineView = null
+        urlBarHasFocus = false
+        dressWindow()
+        buildChrome()
+        onActiveTabChanged(controller.activeTab)
         maybeShowCompatibilityBanner()
+    }
+
+    /** Android asks for this when it is about to make the screen anew, for a new style or language. */
+    @Deprecated("Tabs hold no engine or view here, only their saved history, so nothing leaks")
+    override fun onRetainCustomNonConfigurationInstance(): Any {
+        // What was playing goes with its page, and would otherwise leave its notification behind.
+        if (MediaPlaybackService.isActive) MediaPlaybackService.stop(this)
+        return controller.handOver()
+    }
+
+    /**
+     * While the keyboard is up the island would sit on top of it, over the page. Listening
+     * on the window's own view is what still hears about the keyboard before Android 11.
+     */
+    private fun hideIslandUnderKeyboard() {
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
+            showIsland(!insets.isVisible(WindowInsetsCompat.Type.ime()))
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
+    }
+
+    private fun showIsland(show: Boolean) {
+        val visibility = if (show) View.VISIBLE else View.GONE
+        if (binding.bottomBar.visibility == visibility) return
+        binding.bottomBar.visibility = visibility
+        attachedEngineView?.let { it.layoutParams = engineLayoutParams() }
+    }
+
+    /** Ends the page above the island, so that nothing at the bottom of a site is covered by it. */
+    private fun engineLayoutParams() = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+    ).apply {
+        if (binding.bottomBar.visibility == View.VISIBLE) {
+            bottomMargin = resources.getDimensionPixelSize(R.dimen.island_space)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,8 +248,8 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
         return when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val url = intent.dataString ?: return false
+                // The new tab loads it; asking again here used to load every link twice.
                 controller.openNewTab(url = url, activate = true)
-                controller.navigate(url)
                 true
             }
             Intent.ACTION_SEND -> {
@@ -190,7 +283,7 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
         forwardButton.setOnClickListener { controller.goForward() }
         homeButton.setOnClickListener { controller.goHome() }
         tabsButton.setOnClickListener { showTabSwitcher() }
-        menuButton.setOnClickListener { showMenu(it) }
+        menuButton.setOnClickListener { showMenu() }
 
         reloadButton.setOnClickListener {
             val tab = controller.activeTab
@@ -270,13 +363,16 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
         renderProgress(tab)
         renderSecurity(tab)
         binding.backButton.isEnabled = tab.canGoBack || !tab.isShowingHome
+        binding.backButton.alpha = if (binding.backButton.isEnabled) 1f else 0.35f
         binding.forwardButton.isEnabled = tab.canGoForward
         binding.forwardButton.alpha = if (tab.canGoForward) 1f else 0.35f
-        binding.reloadButton.setImageResource(
-            if (tab.isLoading) R.drawable.ic_stop else R.drawable.ic_reload
-        )
-        binding.reloadButton.contentDescription =
-            getString(if (tab.isLoading) R.string.action_stop else R.string.action_reload)
+        val reloadIcon = if (tab.isLoading) R.drawable.ic_stop else R.drawable.ic_reload
+        if (reloadIcon != shownReloadIcon) {
+            shownReloadIcon = reloadIcon
+            binding.reloadButton.setImageResource(reloadIcon)
+            binding.reloadButton.contentDescription =
+                getString(if (tab.isLoading) R.string.action_stop else R.string.action_reload)
+        }
     }
 
     override fun onTabListChanged() {
@@ -293,6 +389,13 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
     }
 
     override fun onEngineViewChanged(tab: Tab) {
+        tab.engine?.let { engine ->
+            // The first engine is what knows for certain which Chromium this phone has.
+            if (app.observedUserAgent == null) {
+                app.observedUserAgent = engine.defaultUserAgent().ifBlank { null }
+                maybeShowCompatibilityBanner()
+            }
+        }
         if (tab.id == controller.activeTab?.id) attachEngineView(tab)
     }
 
@@ -309,15 +412,22 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
         (engineView.parent as? ViewGroup)?.removeView(engineView)
         // Index 0 keeps the engine below the home view, so toggling home does not
         // require re-adding the engine.
-        binding.contentContainer.addView(engineView, 0)
+        binding.contentContainer.addView(engineView, 0, engineLayoutParams())
     }
 
     override fun showHomeScreen(show: Boolean) {
         binding.homeView.root.visibility = if (show) View.VISIBLE else View.GONE
         attachedEngineView?.visibility = if (show) View.GONE else View.VISIBLE
-        if (show) {
-            homeScreen.refresh(isPrivate = controller.activeTab?.isPrivate == true)
-        }
+        if (show) refreshHome()
+    }
+
+    /** Opening a tab asks for this up to three times in one go; the lists are read once. */
+    private fun refreshHome() {
+        val isPrivate = controller.activeTab?.isPrivate == true
+        if (homeFreshFor == isPrivate) return
+        homeFreshFor = isPrivate
+        binding.root.post { homeFreshFor = null }
+        homeScreen.refresh(isPrivate)
     }
 
     override fun showMessage(message: String) {
@@ -491,19 +601,21 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applySystemUiFullscreen(false)
         requestedOrientation = originalOrientation
+        if (chromeIsOutdated) renewChrome()
     }
 
     @Suppress("DEPRECATION")
     private fun applySystemUiFullscreen(fullscreen: Boolean) {
         // The modern WindowInsetsController is API 30+; these devices need the
         // legacy flags, which still work on every supported level.
-        window.decorView.systemUiVisibility = if (fullscreen) {
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
+        if (fullscreen) {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         } else {
-            View.SYSTEM_UI_FLAG_VISIBLE
+            // Also puts back the dark icons a light status bar needs.
+            applyPrivateChrome(controller.activeTab?.isPrivate == true)
         }
     }
 
@@ -631,29 +743,32 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
 
     // --- Menus and sheets ---
 
-    private fun showMenu(anchor: View) {
+    private fun showMenu() {
         val tab = controller.activeTab
-        val popup = PopupMenu(this, anchor, Gravity.END)
-        popup.menuInflater.inflate(R.menu.browser_menu, popup.menu)
-
-        val hasPage = tab != null && !tab.isShowingHome && tab.url != null
-        val bookmarked = controller.isCurrentPageBookmarked()
-
-        popup.menu.findItem(R.id.menu_bookmark).apply {
-            isVisible = hasPage
-            setTitle(if (bookmarked) R.string.menu_bookmark_remove else R.string.menu_bookmark_add)
+        val page = if (tab == null || tab.isShowingHome || tab.url == null) {
+            emptyList()
+        } else {
+            val bookmarked = controller.isCurrentPageBookmarked()
+            listOf(
+                MenuTile(
+                    R.id.menu_bookmark,
+                    if (bookmarked) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
+                    if (bookmarked) R.string.menu_bookmark_remove else R.string.menu_bookmark_add,
+                    on = bookmarked
+                ),
+                MenuTile(R.id.menu_share, R.drawable.ic_share, R.string.menu_share),
+                MenuTile(R.id.menu_copy_link, R.drawable.ic_copy, R.string.menu_copy_link),
+                MenuTile(
+                    R.id.menu_desktop_site,
+                    R.drawable.ic_desktop,
+                    R.string.menu_desktop_site,
+                    on = controller.currentUserAgentMode() == UserAgentMode.DESKTOP
+                ),
+                MenuTile(R.id.menu_install_web_app, R.drawable.ic_install, R.string.menu_install_web_app),
+                MenuTile(R.id.menu_open_in_browser, R.drawable.ic_open_external, R.string.menu_open_in_browser)
+            )
         }
-        popup.menu.findItem(R.id.menu_install_web_app).isVisible = hasPage
-        popup.menu.findItem(R.id.menu_share).isVisible = hasPage
-        popup.menu.findItem(R.id.menu_copy_link).isVisible = hasPage
-        popup.menu.findItem(R.id.menu_open_in_browser).isVisible = hasPage
-        popup.menu.findItem(R.id.menu_desktop_site).apply {
-            isVisible = hasPage
-            isChecked = controller.currentUserAgentMode() == UserAgentMode.DESKTOP
-        }
-
-        popup.setOnMenuItemClickListener { item -> onMenuItemSelected(item.itemId) }
-        popup.show()
+        openSheet = MenuSheet.show(this, page, BROWSER_TILES) { onMenuItemSelected(it) }
     }
 
     private fun onMenuItemSelected(itemId: Int): Boolean {
@@ -727,12 +842,13 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
     }
 
     private fun showTabSwitcher() {
-        val sheetBinding = SheetTabsBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.tabs_title, controller.tabManager.count))
-            .setView(sheetBinding.root)
-            .setNegativeButton(R.string.action_close, null)
-            .create()
+        val dialog = Sheet(this)
+        val sheetBinding = SheetTabsBinding.inflate(dialog.layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+        fun showCount() {
+            sheetBinding.tabsTitle.text = getString(R.string.tabs_title, controller.tabManager.count)
+        }
+        showCount()
 
         lateinit var adapter: TabAdapter
         adapter = TabAdapter(
@@ -743,8 +859,8 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
             },
             onClose = { tab ->
                 controller.closeTab(tab.id)
-                if (controller.tabManager.count == 0) dialog.dismiss()
-                else adapter.submit(controller.tabManager.tabs.toList())
+                adapter.submit(controller.tabManager.tabs.toList())
+                showCount()
             }
         )
         sheetBinding.tabList.layoutManager = LinearLayoutManager(this)
@@ -759,6 +875,7 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
             controller.openNewTab(isPrivate = true)
             dialog.dismiss()
         }
+        openSheet = dialog
         dialog.show()
     }
 
@@ -782,9 +899,8 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
 
     private fun renderUrl(tab: Tab) {
         if (urlBarHasFocus) return
-        binding.urlBar.setText(
-            if (tab.isShowingHome) "" else UrlUtils.displayUrl(tab.url)
-        )
+        val shown = if (tab.isShowingHome) "" else UrlUtils.displayUrl(tab.url)
+        if (!binding.urlBar.text.contentEquals(shown)) binding.urlBar.setText(shown)
     }
 
     private fun renderProgress(tab: Tab) {
@@ -804,27 +920,54 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
             SecurityState.NEUTRAL ->
                 (if (tab.isPrivate) R.drawable.ic_private else R.drawable.ic_globe) to R.string.security_neutral
         }
+        if (icon == shownSecurityIcon) return
+        shownSecurityIcon = icon
         binding.securityButton.setImageResource(icon)
         binding.securityButton.contentDescription = getString(description)
+        // A private tab's dark bar has one ink; there the icon's shape says it alone.
+        val ink = when {
+            tab.isPrivate -> R.color.private_ink
+            tab.securityState == SecurityState.INSECURE -> R.color.danger
+            tab.securityState == SecurityState.WARNING -> R.color.caution
+            else -> R.color.ink
+        }
+        binding.securityButton.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, ink))
     }
 
-    private fun applyPrivateChrome(isPrivate: Boolean) {
-        val toolbarColor = if (isPrivate) R.color.toolbar_background_private else R.color.toolbar_background
-        val textColor = if (isPrivate) R.color.text_on_private else R.color.text_primary
-        val fieldBackground = if (isPrivate) R.drawable.bg_url_field_private else R.drawable.bg_url_field
+    private fun applyPrivateChrome(isPrivate: Boolean) = with(binding) {
+        val ink = ContextCompat.getColor(this@BrowserActivity, if (isPrivate) R.color.private_ink else R.color.ink)
+        val quiet = if (isPrivate) {
+            ContextCompat.getColor(this@BrowserActivity, R.color.private_ink_quiet)
+        } else {
+            Look.themeColor(this@BrowserActivity, R.attr.rwInkQuiet)
+        }
 
-        binding.topBar.setBackgroundResource(toolbarColor)
-        binding.bottomBar.setBackgroundResource(toolbarColor)
-        binding.urlBar.setBackgroundResource(fieldBackground)
-        binding.urlBar.setTextColor(androidx.core.content.ContextCompat.getColor(this, textColor))
-        binding.urlBar.setHint(if (isPrivate) R.string.url_bar_hint_private else R.string.url_bar_hint)
-        binding.tabCount.setTextColor(androidx.core.content.ContextCompat.getColor(this, textColor))
+        if (isPrivate) topBar.setBackgroundResource(R.color.private_page) else topBar.background = null
+        addressPill.setBackgroundResource(
+            if (isPrivate) R.drawable.bg_url_field_private else R.drawable.bg_url_field
+        )
+        bottomBar.setBackgroundResource(if (isPrivate) R.drawable.bg_island_private else R.drawable.bg_island)
+
+        urlBar.setTextColor(ink)
+        urlBar.setHintTextColor(quiet)
+        urlBar.setHint(if (isPrivate) R.string.url_bar_hint_private else R.string.url_bar_hint)
+        tabCount.setTextColor(ink)
+        val tint = ColorStateList.valueOf(ink)
+        listOf(reloadButton, backButton, forwardButton, homeButton, tabsIcon, menuButton)
+            .forEach { it.imageTintList = tint }
+        // Its colour depends on the kind of tab too.
+        shownSecurityIcon = 0
+
+        Look.dressBars(
+            this@BrowserActivity,
+            if (isPrivate) ContextCompat.getColor(this@BrowserActivity, R.color.private_page) else null
+        )
     }
 
     private fun maybeShowCompatibilityBanner() {
         if (!app.settings.showsCompatibilityWarning) return
-        val info = WebViewInfo.read(this, app.observedUserAgent)
-        app.observedUserAgent = info.userAgent.ifBlank { app.observedUserAgent }
+        // Not known yet on some phones; asked again once a page has opened.
+        val info = WebViewInfo.readIfKnown(this, app.observedUserAgent) ?: return
         if (!info.isBelowModernBaseline) return
 
         binding.compatBannerText.text = getString(
@@ -846,9 +989,7 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
         controller.onResume()
         MediaPlaybackService.setCommandHandler(this)
         controller.reapplySettings()
-        if (binding.homeView.root.visibility == View.VISIBLE) {
-            homeScreen.refresh(isPrivate = controller.activeTab?.isPrivate == true)
-        }
+        if (binding.homeView.root.visibility == View.VISIBLE) refreshHome()
     }
 
     override fun onPause() {
@@ -873,6 +1014,7 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
     }
 
     override fun onDestroy() {
+        openSheet?.dismiss()
         fileChooser.cancelPending()
         permissions.cancelPending()
         MediaPlaybackService.setCommandHandler(null)
@@ -887,6 +1029,17 @@ class BrowserActivity : AppCompatActivity(), BrowserController.Host, MediaPlayba
     companion object {
         const val ACTION_AUTH_REDIRECT = "com.reweb.browser.AUTH_REDIRECT"
         const val EXTRA_AUTH_REDIRECT = "auth_redirect"
+
+        private val BROWSER_TILES = listOf(
+            MenuTile(R.id.menu_new_tab, R.drawable.ic_add, R.string.menu_new_tab),
+            MenuTile(R.id.menu_new_private_tab, R.drawable.ic_private, R.string.menu_new_private_tab),
+            MenuTile(R.id.menu_bookmarks, R.drawable.ic_bookmarks, R.string.menu_bookmarks),
+            MenuTile(R.id.menu_history, R.drawable.ic_history, R.string.menu_history),
+            MenuTile(R.id.menu_downloads, R.drawable.ic_download, R.string.menu_downloads),
+            MenuTile(R.id.menu_web_apps, R.drawable.ic_apps, R.string.menu_web_apps),
+            MenuTile(R.id.menu_diagnostics, R.drawable.ic_info, R.string.menu_diagnostics),
+            MenuTile(R.id.menu_settings, R.drawable.ic_settings, R.string.menu_settings)
+        )
 
         /** Resumes the first paused media element; MediaSession has no page-side API. */
         private const val MEDIA_PLAY_SCRIPT = """

@@ -2,6 +2,7 @@ package com.reweb.browser.webapp
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +14,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.reweb.browser.R
 import com.reweb.browser.ReWebApplication
 import com.reweb.browser.browser.FileChooserCoordinator
@@ -35,6 +37,8 @@ import com.reweb.browser.browser.BrowserActivity
 import com.reweb.browser.browser.ErrorPages
 import com.reweb.browser.downloads.DownloadController
 import com.reweb.browser.intents.ExternalIntents
+import com.reweb.browser.ui.Finish
+import com.reweb.browser.ui.Look
 
 /**
  * Runs one installed web app in its own task, with no browser chrome.
@@ -85,6 +89,7 @@ class WebAppActivity : AppCompatActivity() {
         container = FrameLayout(this)
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
+            progressDrawable = ContextCompat.getDrawable(this@WebAppActivity, R.drawable.progress_bar)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 (3 * resources.displayMetrics.density).toInt()
@@ -96,10 +101,7 @@ class WebAppActivity : AppCompatActivity() {
         permissions = PermissionCoordinator(this, permissionLauncher)
         downloadController = DownloadController(this, app.settings, app.downloadStore)
 
-        loaded.themeColor?.let { color ->
-            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-            window.statusBarColor = color
-        }
+        dressWindow()
 
         if (!startEngine(loaded)) {
             Toast.makeText(this, R.string.error_engine_unavailable, Toast.LENGTH_LONG).show()
@@ -116,6 +118,18 @@ class WebAppActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    /** Always solid: a web app fills its window, so there is nothing for glass to be seen through. */
+    private fun dressWindow() {
+        Look.dressBackground(window, this, Finish.DEFAULT, blurred = false)
+        Look.dressBars(this, profile?.themeColor)
+    }
+
+    /** Light and dark change in place here: making the screen anew would reload the app. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (profile != null) dressWindow()
     }
 
     private fun startEngine(profile: WebAppProfile): Boolean {

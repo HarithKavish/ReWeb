@@ -49,7 +49,7 @@ data class Bookmark(
  */
 class BookmarkStore(context: Context) {
 
-    private val helper = ReWebDatabase(context)
+    private val helper = ReWebDatabase.of(context)
 
     /** Returns the row id, or -1 if the URL is not bookmarkable. */
     fun add(url: String, title: String, favicon: Bitmap? = null): Long {
@@ -103,7 +103,10 @@ class BookmarkStore(context: Context) {
         arrayOf(url)
     ) > 0
 
-    fun isBookmarked(url: String): Boolean = findByUrl(url) != null
+    fun isBookmarked(url: String): Boolean = helper.readableDatabase.rawQuery(
+        "SELECT 1 FROM ${ReWebDatabase.TABLE_BOOKMARKS} WHERE ${ReWebDatabase.COLUMN_URL} = ?",
+        arrayOf(url)
+    ).use { it.moveToFirst() }
 
     fun findByUrl(url: String): Bookmark? = readAll(
         selection = "${ReWebDatabase.COLUMN_URL} = ?",
@@ -112,6 +115,9 @@ class BookmarkStore(context: Context) {
     ).firstOrNull()
 
     fun all(): List<Bookmark> = readAll(null, null, null)
+
+    /** The newest [limit], without reading the icons of all the others. */
+    fun newest(limit: Int): List<Bookmark> = readAll(null, null, limit)
 
     fun clear() {
         helper.writableDatabase.delete(ReWebDatabase.TABLE_BOOKMARKS, null, null)

@@ -50,9 +50,10 @@ class HomeScreenController(
         binding.recentList.layoutManager = LinearLayoutManager(binding.root.context)
         binding.recentList.adapter = recentAdapter
 
-        // Fixed row heights let RecyclerView skip a measure pass per row.
-        binding.bookmarksList.setHasFixedSize(false)
-        binding.recentList.setHasFixedSize(false)
+        // Keeps the press highlight of a row inside its card's rounded corners.
+        listOf(binding.webAppsList, binding.bookmarksList, binding.recentList).forEach {
+            it.clipToOutline = true
+        }
     }
 
     fun refresh(isPrivate: Boolean) {
@@ -62,7 +63,7 @@ class HomeScreenController(
         webAppAdapter.submit(webApps)
         setSectionVisibility(binding.webAppsList, binding.webAppsEmpty, webApps.isNotEmpty())
 
-        val bookmarks = bookmarkStore.all().take(MAX_BOOKMARKS).map { bookmark ->
+        val bookmarks = bookmarkStore.newest(MAX_BOOKMARKS).map { bookmark ->
             LinkItem(
                 id = bookmark.id,
                 title = bookmark.title,

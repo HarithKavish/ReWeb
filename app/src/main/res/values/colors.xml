@@ -1,23 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The same two looks as the Store and My Life, never colours taken from the wallpaper.
+  Light is the store website's palette (harithkavish.com/design-system tokens.css v1.0.0);
+  dark, in values-night/, is the Store app's. Change them at the source first.
+-->
 <resources>
+    <color name="primary">#123F50</color>
+    <color name="on_primary">#FFFFFF</color>
 
-    <color name="primary">#1F5B8F</color>
-    <color name="primary_dark">#164A73</color>
+    <color name="page">#F4F9FB</color>
+    <color name="card">#FFFFFF</color>
+    <!-- A sheet over a page. In dark it is raised, or its edge would be black on black. -->
+    <color name="sheet">#F4F9FB</color>
+    <color name="sheet_card">#FFFFFF</color>
+    <color name="field">#E4EEF2</color>
+    <color name="tonal">#D9E0E3</color>
+    <color name="hairline">#DCE1E4</color>
+    <color name="ink">#182028</color>
+    <color name="ink_quiet">#5A646D</color>
 
-    <color name="toolbar_background">#FFFFFF</color>
-    <color name="toolbar_background_private">#2B2B36</color>
-    <color name="page_background">#FFFFFF</color>
+    <!--
+      Glassy. The veil lies over the wallpaper and the panes lie on the veil. How thick the
+      veils are is set by the worst wallpaper, pure black behind light glass and pure white
+      behind dark: LookContrastTest holds text to WCAG AA there. The plain veil is for
+      phones that do not blur (before Android 12, or in battery saver).
+    -->
+    <color name="glass_veil_blurred">#A8F4F9FB</color>
+    <color name="glass_veil_plain">#D6F4F9FB</color>
+    <color name="glass_card">#99FFFFFF</color>
+    <color name="glass_field">#99FFFFFF</color>
+    <color name="glass_tonal">#33123F50</color>
+    <color name="glass_hairline">#33182028</color>
+    <color name="glass_ink_quiet">#303A42</color>
 
-    <color name="text_primary">#1B1B1B</color>
-    <color name="text_secondary">#5F5F5F</color>
-    <color name="text_on_private">#ECECEC</color>
+    <!-- Private tabs are dark in both looks, so that one is never mistaken for a normal tab. -->
+    <color name="private_page">#1D1B2B</color>
+    <color name="private_field">#34314A</color>
+    <color name="private_ink">#ECEAF6</color>
+    <color name="private_ink_quiet">#B7B2D0</color>
 
-    <color name="divider">#E0E0E0</color>
-    <color name="url_field_background">#F1F3F4</color>
-    <color name="url_field_background_private">#3A3A48</color>
+    <color name="good">#2F6B4A</color>
+    <color name="caution">#735626</color>
+    <color name="danger">#8F3D2A</color>
+    <color name="good_tint">#1F2F6B4A</color>
+    <color name="caution_tint">#1F735626</color>
+    <color name="danger_tint">#1F8F3D2A</color>
 
-    <color name="secure">#1E7B34</color>
-    <color name="insecure">#8A6D00</color>
-    <color name="danger">#B3261E</color>
-    <color name="warning">#B06F16</color>
+    <!-- The status bar before Android 6, which can only draw white icons on it. -->
+    <color name="status_bar_legacy">#123F50</color>
 </resources>
