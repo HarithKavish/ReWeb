@@ -66,6 +66,9 @@ class BrowserController(
         fun onOAuthHandoffAvailable(url: String, returnsToApp: Boolean)
         fun onMediaPlaybackChanged(state: MediaPlaybackState)
         fun onPageErrorRendered(tab: Tab, error: PageError)
+
+        /** The page in [tab] is on screen, or has more on it than when this was last called. */
+        fun onPageVisible(tab: Tab)
     }
 
     val tabManager = TabManager(context) { tab -> buildEngine(tab) }
@@ -344,6 +347,8 @@ class BrowserController(
             host.onTabStateChanged(tab)
         }
 
+        override fun onPageVisible(url: String) = host.onPageVisible(tab)
+
         override fun onPageFinished(url: String) {
             tab.isLoading = false
             tab.progress = 100
@@ -352,6 +357,7 @@ class BrowserController(
             tab.canGoForward = tab.engine?.canGoForward() ?: false
             tab.securityState = securityStateFor(url)
             recordHistory(tab, url)
+            host.onPageVisible(tab)
             host.onTabStateChanged(tab)
         }
 

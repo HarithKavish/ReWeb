@@ -82,6 +82,8 @@ which is solid, and Glassy, which is frosted glass over your wallpaper. Android 
 later can blur the wallpaper; older versions get a thicker tint instead. Colours are
 the app's own and never taken from the wallpaper. Switching between light and dark
 leaves open pages as they are; switching style keeps every tab but reloads its page.
+Google's search pages take on the same look, each result on a card of its own. That
+happens on the phone and changes only how they look.
 
 **Diagnostics** that run real capability probes inside your device's WebView and
 report PASS, FAIL or UNKNOWN. Never PASS for something it could not measure.

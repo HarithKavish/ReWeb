@@ -5,7 +5,7 @@
   the wallpaper). Light and dark come from values/ and values-night/ in both.
 -->
 <resources>
-    <!-- The two floating pills. In Glassy thicker than a card: any web page may be behind. -->
+    <!-- The two floating pills. Over a page, Glassy draws them with ui/GlassPill.kt instead. -->
     <attr name="rwAddressPill" format="color" />
     <attr name="rwIsland" format="color" />
     <!-- Cards, grouped rows. -->

@@ -1,16 +1,21 @@
 package com.reweb.browser.browser
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import com.reweb.browser.R
 import com.reweb.browser.ReWebApplication
 import com.reweb.browser.settings.SettingsActivity
 import com.reweb.browser.ui.Finish
+import com.reweb.browser.ui.GlassPill
 import com.reweb.browser.ui.Look
 import com.reweb.browser.ui.PillSwitch
 import com.reweb.browser.ui.ThemeMode
@@ -27,8 +32,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 
@@ -121,6 +128,67 @@ class BrowserScreenTest {
         val start = browser().also { settle() }.findViewById<View>(R.id.homeView)
         assertEquals(whole, start.height)
         assertEquals("its first line is clear of the pill", screen.findViewById<View>(R.id.topBar).height, start.paddingTop)
+    }
+
+    private fun WebView.answerPage(url: String, answer: String) {
+        shadowOf(this).webViewClient.onPageFinished(this, url)
+        shadowOf(this).lastEvaluatedJavascriptCallback?.onReceiveValue(answer)
+    }
+
+    private fun WebView.backdrop() = shadowOf(this).backgroundColor
+
+    @Test
+    fun `only a dressed Google page lets the glass through`() {
+        app.settings.finish = Finish.GLASSY
+        val google = "https://www.google.com/search?q=a"
+        val page = browser(google).webView()!!
+        assertEquals("white until it is dressed", Color.WHITE, page.backdrop())
+
+        page.answerPage(google, "1")
+        assertEquals(Color.TRANSPARENT, page.backdrop())
+        page.answerPage(google, "0")
+        assertEquals("a Google page that is no results page", Color.WHITE, page.backdrop())
+
+        page.answerPage(google, "1")
+        page.answerPage("https://a.example/", "1")
+        assertEquals("any other site", Color.WHITE, page.backdrop())
+    }
+
+    @Test
+    fun `in the Default style Google lies on the plain page colour`() {
+        app.settings.finish = Finish.DEFAULT
+        val google = "https://www.google.com/search?q=a"
+        val screen = browser(google)
+        val page = screen.webView()!!
+        page.answerPage(google, "1")
+        assertEquals(ContextCompat.getColor(screen, R.color.page), page.backdrop())
+    }
+
+    @Test
+    fun `the pills are glass in Glassy only, in private tabs too`() {
+        app.settings.finish = Finish.DEFAULT
+        assertFalse(browser().findViewById<View>(R.id.bottomBar).background is GlassPill)
+
+        app.settings.finish = Finish.GLASSY
+        val screen = browser()
+        fun areGlass() = listOf(R.id.addressPill, R.id.bottomBar).all { screen.findViewById<View>(it).background is GlassPill }
+        assertTrue(areGlass())
+        screen.findViewById<View>(R.id.menuButton).performClick()
+        ShadowDialog.getLatestDialog().findViewById<View>(R.id.menu_new_private_tab).performClick()
+        settle()
+        assertTrue(areGlass())
+    }
+
+    @Test
+    @Config(sdk = [33])
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a glass pill hides the page behind it and nothing round it`() {
+        val picture = Bitmap.createBitmap(200, 48, Bitmap.Config.ARGB_8888)
+        picture.eraseColor(Color.RED)
+        GlassPill(0x80000000.toInt(), line = Color.TRANSPARENT, lineWidth = 1f)
+            .apply { setBounds(0, 0, 200, 48) }.draw(Canvas(picture))
+        assertEquals("no red is left, only the tint", 0x80000000.toInt(), picture.getPixel(100, 24))
+        assertEquals("the corner is still the page", Color.RED, picture.getPixel(1, 1))
     }
 
     @Test

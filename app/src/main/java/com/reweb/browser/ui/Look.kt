@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -98,12 +99,24 @@ object Look {
 
     /** The colour behind everything: the page, or the veil over the wallpaper. */
     fun dressBackground(window: Window, context: Context, finish: Finish, blurred: Boolean) {
-        val color = when {
-            finish == Finish.DEFAULT -> R.color.page
-            blurred -> R.color.glass_veil_blurred
-            else -> R.color.glass_veil_plain
-        }
+        val color = if (finish == Finish.DEFAULT) R.color.page else veil(blurred)
         window.setBackgroundDrawable(ColorDrawable(ContextCompat.getColor(context, color)))
+    }
+
+    private fun veil(blurred: Boolean) = if (blurred) R.color.glass_veil_blurred else R.color.glass_veil_plain
+
+    /** What the floating pills are made of in Glassy, a private tab's in its own colour. */
+    fun glassPill(context: Context, isPrivate: Boolean): Drawable {
+        fun colour(id: Int) = ContextCompat.getColor(context, id)
+        val lineWidth = context.resources.displayMetrics.density
+        return if (isPrivate) {
+            GlassPill(colour(R.color.private_glass), line = colour(R.color.private_edge), lineWidth = lineWidth)
+        } else {
+            GlassPill(
+                colour(veil(blurs(context))), colour(R.color.glass_bar),
+                line = colour(R.color.glass_hairline), lineWidth = lineWidth
+            )
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -127,6 +140,7 @@ abstract class LookActivity : AppCompatActivity() {
     protected open val glassTheme: Int = R.style.Theme_ReWeb_Settings_Glass
 
     private lateinit var finishMade: Finish
+    protected val isGlassy: Boolean get() = finishMade == Finish.GLASSY
     private var blurListener: Any? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -150,10 +164,16 @@ abstract class LookActivity : AppCompatActivity() {
     private fun listenForBlur() {
         Look.blurBehind(window, this)
         // Called at once with the present state, and again when battery saver changes it.
-        val listener = Consumer<Boolean> { on -> Look.dressBackground(window, this, finishMade, on) }
+        val listener = Consumer<Boolean> { on ->
+            Look.dressBackground(window, this, finishMade, on)
+            onBlurChanged()
+        }
         windowManager.addCrossWindowBlurEnabledListener(mainExecutor, listener)
         blurListener = listener
     }
+
+    /** The phone began or stopped blurring, which the thickness of the glass goes by. */
+    protected open fun onBlurChanged() = Unit
 
     override fun onStop() {
         super.onStop()

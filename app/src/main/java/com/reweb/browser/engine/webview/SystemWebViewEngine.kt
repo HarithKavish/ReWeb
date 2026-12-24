@@ -32,6 +32,13 @@ class SystemWebViewEngine(context: Context) : BrowserEngine {
     private val webChromeClient = ReWebWebChromeClient(this)
     private val mediaBridge = MediaStateBridge(this)
 
+    override var backdrop: Int = 0xFFFFFFFF.toInt()
+        set(value) {
+            if (destroyed || field == value) return
+            field = value
+            webView.setBackgroundColor(value)
+        }
+
     private var userAgentOverride: String? = null
     private var applied: EngineConfiguration? = null
     private var legacyCdmShimInstalled = false
@@ -56,7 +63,7 @@ class SystemWebViewEngine(context: Context) : BrowserEngine {
 
         // A solid background avoids the white flash that is very visible on the
         // slow panels these devices ship with.
-        webView.setBackgroundColor(0xFFFFFFFF.toInt())
+        webView.setBackgroundColor(backdrop)
 
         // Legacy GPU drivers frequently mis-render composited layers; keep the
         // default (hardware) layer type but disable the scrollbar overlay cost.

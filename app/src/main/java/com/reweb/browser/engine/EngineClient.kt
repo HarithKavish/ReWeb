@@ -13,6 +13,9 @@ interface EngineClient {
 
     fun onPageStarted(url: String) {}
 
+    /** The new page is on screen, though it may still be loading. Android 5 only knows that it has begun. */
+    fun onPageVisible(url: String) {}
+
     fun onPageFinished(url: String) {}
 
     fun onProgressChanged(progress: Int) {}

@@ -21,6 +21,9 @@ interface BrowserEngine {
     /** The view that renders page content. Added to the content container by the UI. */
     val view: View
 
+    /** Painted behind a page that has no background of its own. May be see-through. */
+    var backdrop: Int
+
     /** Currently committed URL, or null before the first navigation. */
     val currentUrl: String?
 

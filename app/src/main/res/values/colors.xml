@@ -28,8 +28,11 @@
     <color name="glass_veil_blurred">#A8F4F9FB</color>
     <color name="glass_veil_plain">#D6F4F9FB</color>
     <color name="glass_card">#99FFFFFF</color>
-    <!-- The floating pills, which lie on web pages of any colour and not on the veil. -->
-    <color name="glass_pill">#E6FFFFFF</color>
+    <!-- The floating pills: the tint of My Life's tab bar, laid on the veil. -->
+    <color name="glass_bar">#59FFFFFF</color>
+    <!-- Google's results: panes, and a little more veil, since Google's greys are fainter than ours. -->
+    <color name="glass_result">#B3FFFFFF</color>
+    <color name="glass_result_veil">#66F4F9FB</color>
     <color name="glass_field">#99FFFFFF</color>
     <color name="glass_tonal">#33123F50</color>
     <color name="glass_hairline">#33182028</color>
@@ -38,6 +41,7 @@
     <!-- Private tabs are dark in both looks, so that one is never mistaken for a normal tab. -->
     <color name="private_page">#1D1B2B</color>
     <color name="private_field">#34314A</color>
+    <color name="private_glass">#E01D1B2B</color>
     <color name="private_edge">#4A4666</color>
     <color name="private_ink">#ECEAF6</color>
     <color name="private_ink_quiet">#B7B2D0</color>
