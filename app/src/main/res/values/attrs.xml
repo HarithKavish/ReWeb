@@ -5,9 +5,12 @@
   the wallpaper). Light and dark come from values/ and values-night/ in both.
 -->
 <resources>
-    <!-- Cards, the bottom island, grouped rows. -->
+    <!-- The two floating pills. In Glassy thicker than a card: any web page may be behind. -->
+    <attr name="rwAddressPill" format="color" />
+    <attr name="rwIsland" format="color" />
+    <!-- Cards, grouped rows. -->
     <attr name="rwCard" format="color" />
-    <!-- Text fields and the address pill. -->
+    <!-- Text fields. -->
     <attr name="rwField" format="color" />
     <!-- The chosen part of a pill, icon badges, the active tab. -->
     <attr name="rwTonal" format="color" />

@@ -66,6 +66,13 @@ class LookContrastTest {
             }
         }
 
+        // The floating Glassy pills, which lie on web pages of any colour
+        for (behind in listOf(Color.BLACK, Color.WHITE)) {
+            val pill = ColorUtils.compositeColors(colour(R.color.glass_pill), behind)
+            listOf(R.color.ink, R.color.glass_ink_quiet, R.color.caution, R.color.danger)
+                .forEach { assertReadable("a glass pill over ${if (behind == Color.BLACK) "black" else "white"}", it, pill) }
+        }
+
         // Private tabs, and the results in Diagnostics, whose tint lies on a card
         assertReadable("a private bar", R.color.private_ink, colour(R.color.private_page))
         assertReadable("a private field", R.color.private_ink, colour(R.color.private_field))

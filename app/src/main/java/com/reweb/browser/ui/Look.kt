@@ -18,6 +18,7 @@ import androidx.annotation.StyleRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.reweb.browser.R
 import com.reweb.browser.ReWebApplication
 import java.util.function.Consumer
@@ -56,26 +57,25 @@ object Look {
 
     /**
      * Status and navigation bars that take the window's own colour, with icons that can be read
-     * on it. [barColor] is for a bar of another colour, as a private tab has.
+     * on it. A web page behind the bars gives them its own colours instead.
      */
     @Suppress("DEPRECATION")
-    fun dressBars(activity: AppCompatActivity, @ColorInt barColor: Int? = null) {
+    fun dressBars(activity: AppCompatActivity, @ColorInt statusColor: Int? = null, @ColorInt navigationColor: Int? = null) {
         val window = activity.window
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        val darkIcons = barColor == null && !isDark(activity)
-        val navigationDarkIcons = !isDark(activity)
+        val darkIcons = statusColor?.let(::isLight) ?: !isDark(activity)
+        val navigationDarkIcons = navigationColor?.let(::isLight) ?: !isDark(activity)
 
         window.statusBarColor = when {
-            barColor != null -> barColor
             // Before Android 6 the icons are always white.
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.M ->
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M && (statusColor == null || darkIcons) ->
                 ContextCompat.getColor(activity, R.color.status_bar_legacy)
-            else -> Color.TRANSPARENT
+            else -> statusColor ?: Color.TRANSPARENT
         }
         window.navigationBarColor =
             // Before Android 8.1 the navigation icons are always white.
             if (navigationDarkIcons && Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) Color.BLACK
-            else Color.TRANSPARENT
+            else navigationColor ?: Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
 
         // The WindowInsetsController equivalent is API 30+, and the browser's fullscreen
@@ -88,6 +88,12 @@ object Look {
             flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         }
         window.decorView.systemUiVisibility = flags
+    }
+
+    /** Whether dark icons read better on [color] than white ones. */
+    private fun isLight(@ColorInt color: Int): Boolean {
+        val opaque = ColorUtils.setAlphaComponent(color, 255)
+        return ColorUtils.calculateContrast(Color.BLACK, opaque) > ColorUtils.calculateContrast(Color.WHITE, opaque)
     }
 
     /** The colour behind everything: the page, or the veil over the wallpaper. */
