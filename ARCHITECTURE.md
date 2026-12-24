@@ -134,8 +134,8 @@ Two themes (light and dark, or the phone's own) and two styles (Default and Glas
   store website's and the Store app's palettes; change them there first.
 - **Planes and inks are theme attributes** (`values/attrs.xml`), because one set of
   layouts is drawn in both styles. Glassy swaps solid planes for see-through ones over
-  the wallpaper, which Android itself draws behind the window. Whatever lies over other
-  content (sheets, dialogs, menus) stays solid.
+  the wallpaper, which Android itself draws behind the window. A sheet (the menu, the tabs)
+  is glass over the page beneath it, dimmed and blurred; dialogs and small menus stay solid.
 - **Contrast is a test, not a judgement**: `LookContrastTest` holds every ink on every
   plane to WCAG AA in both themes, and Glassy over a pure black and a pure white wallpaper.
 - **Light and dark change in place in the browser.** Its controls are made again round the
@@ -152,10 +152,13 @@ Two themes (light and dark, or the phone's own) and two styles (Default and Glas
   the window has drawn, so `GlassPill` cuts its shape out of the page and tints the blurred
   wallpaper that shows there.
 - **Google's results wear the look, and no other site does.** `GoogleLook` runs a script on
-  Google Search pages alone. It tells blocks by their shape and colour, since Google's class
-  names change often, and changes only colours, corners and side margins; what it does not
-  recognise stays as Google made it. Until the script answers that a page is dressed, white
-  lies behind it like behind any other. The script reads nothing out but that answer.
+  Google Search pages alone. It starts with the page, reads from Google's style sheets which
+  rules paint with the page's own few greys, and overrides those before anything is drawn, or
+  every page would flash grey first. Cards are told by their shape, since Google's class names
+  change often. It changes only colours, corners and side margins; what it does not recognise
+  stays as Google made it. What opens over other content is kept nearly solid. The script
+  answers only whether the page is dressed; until then white lies behind it, except in a tab
+  that has shown nothing yet.
 - **Blur needs a translucent window theme**, set at run time and only from Android 12. The
   manifest theme stays opaque, so the system still stops the screen underneath.
 
@@ -287,7 +290,7 @@ caught, and they are worth recording because each one is a category:
 
 **Still not verified** — Glassy's blur on a real screen (the simulator says only that it
 was asked for), Google's look on a phone
-(the script was tried on saved light and dark results pages in desktop Chromium), and the
+(the script was tried in desktop Chromium on results, AI Mode and Images), and the
 redesign as a whole on the Galaxy J2 above. Also Android 6.0 and 7.x specifically, and any device with a
 Widevine CDM present. The instrumentation tests in `app/src/androidTest` need a
 device or emulator:

@@ -48,7 +48,7 @@
     <!--
       Glassy: Android draws the phone's wallpaper behind the window. The veil over it is the
       window's background and is set in ui/Look.kt, thicker where the phone does not blur.
-      What floats over other content (dialogs, sheets, menus) stays solid, to be readable.
+      Dialogs and small menus stay solid, to be readable; sheets blur the page beneath them.
     -->
     <style name="Theme.ReWeb.Glass" parent="Theme.ReWeb">
         <item name="android:windowShowWallpaper">true</item>
@@ -128,6 +128,16 @@
         <item name="android:windowMinWidthMajor">100%</item>
         <item name="android:windowMinWidthMinor">100%</item>
         <item name="android:windowAnimationStyle">@style/Animation.ReWeb.Sheet</item>
+    </style>
+
+    <!-- Its background and the blur are set in ui/Look.kt. -->
+    <style name="ThemeOverlay.ReWeb.Sheet.Glass">
+        <item name="rwCard">@color/glass_card</item>
+        <item name="rwField">@color/glass_field</item>
+        <item name="rwTonal">@color/glass_tonal</item>
+        <item name="rwHairline">@color/glass_hairline</item>
+        <item name="rwInkQuiet">@color/glass_ink_quiet</item>
+        <item name="android:backgroundDimAmount">@dimen/glass_sheet_dim</item>
     </style>
 
     <style name="Animation.ReWeb.Sheet" parent="android:Animation">

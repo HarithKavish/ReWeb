@@ -67,6 +67,10 @@ class BrowserController(
         fun onMediaPlaybackChanged(state: MediaPlaybackState)
         fun onPageErrorRendered(tab: Tab, error: PageError)
 
+        /** [url] is about to be asked for, in a tab that may not have shown anything yet. */
+        fun onPageAwaited(tab: Tab, url: String)
+        /** The new page in [tab] is arriving, and nothing of it is on screen. */
+        fun onPageStarted(tab: Tab)
         /** The page in [tab] is on screen, or has more on it than when this was last called. */
         fun onPageVisible(tab: Tab)
     }
@@ -186,6 +190,7 @@ class BrowserController(
         tab.isShowingHome = false
         host.showHomeScreen(false)
         applyPerSiteConfiguration(tab, url)
+        host.onPageAwaited(tab, url)
         engine.loadUrl(url)
     }
 
@@ -344,6 +349,7 @@ class BrowserController(
             tab.url = url
             tab.isShowingHome = false
             tab.securityState = securityStateFor(url)
+            host.onPageStarted(tab)
             host.onTabStateChanged(tab)
         }
 

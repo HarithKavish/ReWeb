@@ -30,6 +30,9 @@
     <color name="glass_card">#99FFFFFF</color>
     <!-- The floating pills: the tint of My Life's tab bar, laid on the veil. -->
     <color name="glass_bar">#59FFFFFF</color>
+    <!-- What lies over a page: with it blurred, and without. -->
+    <color name="glass_sheet">#CCF4F9FB</color>
+    <color name="glass_thick">#F0F4F9FB</color>
     <!-- Google's results: panes, and a little more veil, since Google's greys are fainter than ours. -->
     <color name="glass_result">#B3FFFFFF</color>
     <color name="glass_result_veil">#66F4F9FB</color>

@@ -8,16 +8,17 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatDialog
 import com.reweb.browser.R
+import com.reweb.browser.ReWebApplication
 import com.reweb.browser.databinding.ItemMenuTileBinding
 import com.reweb.browser.databinding.SheetMenuBinding
 
 /**
  * A panel that rises from the bottom edge, under the thumb that opened it.
  *
- * Its content must be inflated with [layoutInflater], which carries the solid colours: a
- * sheet lies over a page, not over the wallpaper, and stays readable in Glassy too.
+ * Its content must be inflated with [layoutInflater], which carries the sheet's own colours.
+ * In Glassy it is frosted glass over the page beneath it.
  */
-class Sheet(context: Context) : AppCompatDialog(context, R.style.ThemeOverlay_ReWeb_Sheet) {
+class Sheet(context: Context) : AppCompatDialog(context, themeOf(context)) {
 
     init {
         setCanceledOnTouchOutside(true)
@@ -28,6 +29,7 @@ class Sheet(context: Context) : AppCompatDialog(context, R.style.ThemeOverlay_Re
         val metrics = context.resources.displayMetrics
         val widest = (MAX_WIDTH_DP * metrics.density).toInt()
         window?.apply {
+            if (isGlassy(context)) Look.dressSheet(this, context)
             setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
             setLayout(
                 if (metrics.widthPixels > widest) widest else ViewGroup.LayoutParams.MATCH_PARENT,
@@ -38,6 +40,12 @@ class Sheet(context: Context) : AppCompatDialog(context, R.style.ThemeOverlay_Re
 
     private companion object {
         const val MAX_WIDTH_DP = 560
+
+        fun isGlassy(context: Context) =
+            (context.applicationContext as ReWebApplication).settings.finish == Finish.GLASSY
+
+        fun themeOf(context: Context) =
+            if (isGlassy(context)) R.style.ThemeOverlay_ReWeb_Sheet_Glass else R.style.ThemeOverlay_ReWeb_Sheet
     }
 }
 
