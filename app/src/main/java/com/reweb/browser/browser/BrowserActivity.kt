@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -248,7 +249,10 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         val engine = tab.engine ?: return
         if (tab.isShowingHome) return
         engine.evaluateJavaScript(PageEdges.SCRIPT) { answer ->
-            val edges = PageEdges.parse(answer)
+            val edges = PageEdges.parse(answer)?.let {
+                // Glass goes on round the pills by itself.
+                if (engine.backdrop == Color.TRANSPARENT) it.copy(topColor = null, bottomColor = null) else it
+            }
             if (edges != null && !isDestroyed && attachedEngineView === engine.view) {
                 binding.pageFrame.show(edges)
                 tintSystemBars()
@@ -448,6 +452,8 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         // re-adding the engine.
         binding.pageFrame.setPage(engineView)
         if (!tab.isShowingHome) binding.pageFrame.lookSoon()
+        // The look may have changed since the page was dressed.
+        dressGoogle(tab)
     }
 
     override fun showHomeScreen(show: Boolean) {
@@ -764,6 +770,31 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         // hook exists so a future engine could report errors that need extra UI.
     }
 
+    override fun onPageVisible(tab: Tab) {
+        // The web takes white for granted behind a page.
+        if (GoogleLook.covers(tab.url)) dressGoogle(tab) else tab.engine?.backdrop = Color.WHITE
+    }
+
+    /** Google's results wear the browser's look; every other site is left as it is. */
+    private fun dressGoogle(tab: Tab) {
+        val engine = tab.engine ?: return
+        if (!GoogleLook.covers(tab.url)) return
+        engine.evaluateJavaScript(GoogleLook.scriptFor(this, chromeIsDark, isGlassy)) { answer ->
+            // Another page may have come since.
+            if (tab.engine !== engine || !GoogleLook.covers(tab.url)) return@evaluateJavaScript
+            engine.backdrop = when {
+                !GoogleLook.isDressed(answer) -> Color.WHITE
+                isGlassy -> Color.TRANSPARENT
+                else -> ContextCompat.getColor(this, R.color.page)
+            }
+            if (attachedEngineView === engine.view) binding.pageFrame.lookSoon()
+        }
+    }
+
+    override fun onBlurChanged() {
+        if (this::binding.isInitialized) applyPrivateChrome(controller.activeTab?.isPrivate == true)
+    }
+
     // --- Media transport commands ---
 
     override fun onMediaPlayRequested() {
@@ -979,10 +1010,15 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
             Look.themeColor(this@BrowserActivity, R.attr.rwInkQuiet)
         }
 
-        addressPill.setBackgroundResource(
-            if (isPrivate) R.drawable.bg_url_field_private else R.drawable.bg_url_field
-        )
-        bottomBar.setBackgroundResource(if (isPrivate) R.drawable.bg_island_private else R.drawable.bg_island)
+        if (isGlassy) {
+            addressPill.background = Look.glassPill(this@BrowserActivity, isPrivate)
+            bottomBar.background = Look.glassPill(this@BrowserActivity, isPrivate)
+        } else {
+            addressPill.setBackgroundResource(
+                if (isPrivate) R.drawable.bg_url_field_private else R.drawable.bg_url_field
+            )
+            bottomBar.setBackgroundResource(if (isPrivate) R.drawable.bg_island_private else R.drawable.bg_island)
+        }
 
         urlBar.setTextColor(ink)
         urlBar.setHintTextColor(quiet)

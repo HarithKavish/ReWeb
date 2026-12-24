@@ -148,6 +148,14 @@ Two themes (light and dark, or the phone's own) and two styles (Default and Glas
   page that does not scroll as a whole, is placed clear of the pills, and the strip round
   them takes the page's own colour. So is any page until it has answered, and every page
   while JavaScript is off.
+- **A Glassy pill is a hole in the page.** Android blurs what is behind the window, never what
+  the window has drawn, so `GlassPill` cuts its shape out of the page and tints the blurred
+  wallpaper that shows there.
+- **Google's results wear the look, and no other site does.** `GoogleLook` runs a script on
+  Google Search pages alone. It tells blocks by their shape and colour, since Google's class
+  names change often, and changes only colours, corners and side margins; what it does not
+  recognise stays as Google made it. Until the script answers that a page is dressed, white
+  lies behind it like behind any other. The script reads nothing out but that answer.
 - **Blur needs a translucent window theme**, set at run time and only from Android 12. The
   manifest theme stays opaque, so the system still stops the screen underneath.
 
@@ -236,7 +244,8 @@ detection, `intent:` URI sanitisation, and the history / bookmark / web app /
 site-settings / settings / download stores against real SQLite and
 SharedPreferences. Also text contrast in every look, and, on simulated Android 5.1 and
 13, that tabs survive a change of theme or style, that a page scrolls behind the pills
-and can always be brought out from under them, and that every menu tile is visible.
+and can always be brought out from under them, that every menu tile is visible, and
+that only a dressed Google page lets the glass through.
 
 **Verified by building** — the project compiles, lints and packages an installable
 APK.
@@ -277,7 +286,9 @@ caught, and they are worth recording because each one is a category:
    user no action.*
 
 **Still not verified** — Glassy's blur on a real screen (the simulator says only that it
-was asked for), and the redesign as a whole on the Galaxy J2 above. Also Android 6.0 and 7.x specifically, and any device with a
+was asked for), Google's look on a phone
+(the script was tried on saved light and dark results pages in desktop Chromium), and the
+redesign as a whole on the Galaxy J2 above. Also Android 6.0 and 7.x specifically, and any device with a
 Widevine CDM present. The instrumentation tests in `app/src/androidTest` need a
 device or emulator:
 

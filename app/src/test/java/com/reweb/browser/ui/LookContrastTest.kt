@@ -23,10 +23,10 @@ class LookContrastTest {
 
     private fun colour(id: Int) = ContextCompat.getColor(context, id)
 
-    private fun assertReadable(where: String, ink: Int, plane: Int) {
+    private fun assertReadable(where: String, ink: Int, plane: Int, least: Double = WCAG_AA) {
         val contrast = ColorUtils.calculateContrast(colour(ink), plane)
         val name = context.resources.getResourceEntryName(ink)
-        assertTrue("$name on $where has contrast ${"%.2f".format(contrast)}", contrast >= WCAG_AA)
+        assertTrue("$name on $where has contrast ${"%.2f".format(contrast)}", contrast >= least)
     }
 
     private val inks = listOf(R.color.ink, R.color.primary, R.color.good, R.color.caution, R.color.danger)
@@ -63,14 +63,19 @@ class LookContrastTest {
                 (inks + R.color.glass_ink_quiet).forEach { assertReadable("a glass card $on", it, card) }
                 assertReadable("a glass field $on", R.color.ink, field)
                 assertReadable("a glass badge $on", R.color.ink, tonal)
+
+                val pill = ColorUtils.compositeColors(colour(R.color.glass_bar), behind)
+                listOf(R.color.ink, R.color.glass_ink_quiet).forEach { assertReadable("a glass pill $on", it, pill) }
+                // There these two only colour the padlock.
+                listOf(R.color.caution, R.color.danger).forEach { assertReadable("a glass pill $on", it, pill, WCAG_ICON) }
             }
         }
 
-        // The floating Glassy pills, which lie on web pages of any colour
-        for (behind in listOf(Color.BLACK, Color.WHITE)) {
-            val pill = ColorUtils.compositeColors(colour(R.color.glass_pill), behind)
-            listOf(R.color.ink, R.color.glass_ink_quiet, R.color.caution, R.color.danger)
-                .forEach { assertReadable("a glass pill over ${if (behind == Color.BLACK) "black" else "white"}", it, pill) }
+        // A private tab's glass pills have no veil under them, so that they stay its own colour
+        for (wallpaper in listOf(Color.BLACK, Color.WHITE)) {
+            val pill = ColorUtils.compositeColors(colour(R.color.private_glass), wallpaper)
+            assertReadable("a private glass pill", R.color.private_ink, pill)
+            assertReadable("a private glass pill", R.color.private_ink_quiet, pill)
         }
 
         // Private tabs, and the results in Diagnostics, whose tint lies on a card
@@ -85,5 +90,6 @@ class LookContrastTest {
 
     private companion object {
         const val WCAG_AA = 4.5
+        const val WCAG_ICON = 3.0
     }
 }

@@ -35,7 +35,12 @@ internal class ReWebWebViewClient(
         if (engine.hasLegacyCdmShim) engine.evaluateJavaScript(LegacyCdmShim.SCRIPT, null)
         engine.updateFavicon(favicon)
         engine.client?.onPageStarted(url)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) engine.client?.onPageVisible(url)
         engine.client?.onNavigationStateChanged()
+    }
+
+    override fun onPageCommitVisible(view: WebView, url: String) {
+        engine.client?.onPageVisible(url)
     }
 
     override fun onPageFinished(view: WebView, url: String) {
