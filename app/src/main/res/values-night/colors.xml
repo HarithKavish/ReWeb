@@ -17,6 +17,8 @@
     <color name="glass_veil_plain">#D6060A0D</color>
     <color name="glass_card">#590B0F12</color>
     <color name="glass_bar">#590B0F12</color>
+    <color name="glass_sheet">#BF060A0D</color>
+    <color name="glass_thick">#F0060A0D</color>
     <color name="glass_result">#800B0F12</color>
     <color name="glass_result_veil">#40060A0D</color>
     <color name="glass_field">#590B0F12</color>

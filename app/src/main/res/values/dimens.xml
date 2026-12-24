@@ -19,4 +19,7 @@
     <dimen name="list_item_min_height">60dp</dimen>
     <dimen name="icon_badge_size">36dp</dimen>
     <dimen name="webapp_icon_size">56dp</dimen>
+    <dimen name="sheet_radius">28dp</dimen>
+    <!-- How dark a page gets under a glass sheet. In dark a white page would turn the glass grey. -->
+    <item name="glass_sheet_dim" type="dimen" format="float">0.2</item>
 </resources>

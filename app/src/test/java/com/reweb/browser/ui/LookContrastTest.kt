@@ -2,6 +2,7 @@ package com.reweb.browser.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.util.TypedValue
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
@@ -68,6 +69,20 @@ class LookContrastTest {
                 listOf(R.color.ink, R.color.glass_ink_quiet).forEach { assertReadable("a glass pill $on", it, pill) }
                 // There these two only colour the padlock.
                 listOf(R.color.caution, R.color.danger).forEach { assertReadable("a glass pill $on", it, pill, WCAG_ICON) }
+            }
+        }
+
+        // A glass sheet, over the dimmed page beneath it
+        val dim = TypedValue().also { context.resources.getValue(R.dimen.glass_sheet_dim, it, true) }.float
+        for (page in listOf(Color.BLACK, Color.WHITE)) {
+            val dimmed = ColorUtils.blendARGB(page, Color.BLACK, dim)
+            for (glass in listOf(R.color.glass_sheet, R.color.glass_thick)) {
+                val sheet = ColorUtils.compositeColors(colour(glass), dimmed)
+                val planes = listOf(R.color.glass_card, R.color.glass_tonal).map { ColorUtils.compositeColors(colour(it), sheet) }
+                for (plane in planes + sheet) {
+                    assertReadable("a glass sheet", R.color.ink, plane)
+                    assertReadable("a glass sheet", R.color.glass_ink_quiet, plane)
+                }
             }
         }
 

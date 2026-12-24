@@ -439,6 +439,8 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
                 maybeShowCompatibilityBanner()
             }
         }
+        // Blank until its first page comes, and white till then unless told otherwise.
+        if (GoogleLook.covers(tab.url)) tab.engine?.backdrop = dressedBackdrop
         if (tab.id == controller.activeTab?.id) attachEngineView(tab)
     }
 
@@ -770,6 +772,16 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         // hook exists so a future engine could report errors that need extra UI.
     }
 
+    override fun onPageAwaited(tab: Tab, url: String) {
+        val engine = tab.engine ?: return
+        if (engine.currentUrl == null && GoogleLook.covers(url)) engine.backdrop = dressedBackdrop
+    }
+
+    private val dressedBackdrop: Int
+        get() = if (isGlassy) Color.TRANSPARENT else ContextCompat.getColor(this, R.color.page)
+
+    override fun onPageStarted(tab: Tab) = dressGoogle(tab)
+
     override fun onPageVisible(tab: Tab) {
         // The web takes white for granted behind a page.
         if (GoogleLook.covers(tab.url)) dressGoogle(tab) else tab.engine?.backdrop = Color.WHITE
@@ -782,11 +794,7 @@ class BrowserActivity : LookActivity(), BrowserController.Host, MediaPlaybackSer
         engine.evaluateJavaScript(GoogleLook.scriptFor(this, chromeIsDark, isGlassy)) { answer ->
             // Another page may have come since.
             if (tab.engine !== engine || !GoogleLook.covers(tab.url)) return@evaluateJavaScript
-            engine.backdrop = when {
-                !GoogleLook.isDressed(answer) -> Color.WHITE
-                isGlassy -> Color.TRANSPARENT
-                else -> ContextCompat.getColor(this, R.color.page)
-            }
+            engine.backdrop = if (GoogleLook.isDressed(answer)) dressedBackdrop else Color.WHITE
             if (attachedEngineView === engine.view) binding.pageFrame.lookSoon()
         }
     }

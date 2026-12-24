@@ -63,7 +63,7 @@ class GoogleLookTest {
         for (isDark in listOf(true, false)) for (isGlassy in listOf(true, false)) {
             val script = GoogleLook.scriptFor(context, isDark, isGlassy)
             assertFalse(script.contains("_COLOURS"))
-            assertEquals(6, Regex("""'rgba\(\d+,\d+,\d+,[01]\.\d{3}\)'""").findAll(script).count())
+            assertEquals(10, Regex("""'rgba\(\d+,\d+,\d+,[01]\.\d{3}\)'""").findAll(script).count())
             assertEquals(isGlassy, script.contains(",0.902)"))
         }
         assertTrue(GoogleLook.scriptFor(context, isDark = true, isGlassy = true).contains("244,249,251,0.902"))
@@ -72,11 +72,11 @@ class GoogleLookTest {
 
     @Test
     fun `colours are written the same in every language`() {
-        val colors = GoogleLook.Colors(Color.WHITE, Color.TRANSPARENT, 0x80010203.toInt())
+        val colors = GoogleLook.Colors(Color.WHITE, Color.TRANSPARENT, 0x80010203.toInt(), Color.BLACK, Color.BLACK)
         val before = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale("ar", "EG"))
-            assertTrue(GoogleLook.script(colors, colors).contains("['rgba(255,255,255,1.000)','rgba(0,0,0,0.000)','rgba(1,2,3,0.502)']"))
+            assertTrue(GoogleLook.script(colors, colors).contains("['rgba(255,255,255,1.000)','rgba(0,0,0,0.000)','rgba(1,2,3,0.502)',"))
         } finally {
             java.util.Locale.setDefault(before)
         }

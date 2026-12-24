@@ -119,6 +119,15 @@ object Look {
         }
     }
 
+    /** A Glassy sheet blurs the page beneath it. Where the phone does not blur, it is nearly solid. */
+    fun dressSheet(window: Window, context: Context) {
+        val blurred = blurs(context)
+        val color = if (blurred) R.color.glass_sheet else R.color.glass_thick
+        val radius = context.resources.getDimension(R.dimen.sheet_radius)
+        window.setBackgroundDrawable(SheetGlass(ContextCompat.getColor(context, color), radius))
+        if (blurred && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) blurBehind(window, context)
+    }
+
     @RequiresApi(Build.VERSION_CODES.S)
     fun blurBehind(window: Window, context: Context) {
         window.setBackgroundBlurRadius((BLUR_DP * context.resources.displayMetrics.density).toInt())

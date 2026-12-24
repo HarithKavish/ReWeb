@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +19,7 @@ import com.reweb.browser.ui.Finish
 import com.reweb.browser.ui.GlassPill
 import com.reweb.browser.ui.Look
 import com.reweb.browser.ui.PillSwitch
+import com.reweb.browser.ui.SheetGlass
 import com.reweb.browser.ui.ThemeMode
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -142,7 +144,7 @@ class BrowserScreenTest {
         app.settings.finish = Finish.GLASSY
         val google = "https://www.google.com/search?q=a"
         val page = browser(google).webView()!!
-        assertEquals("white until it is dressed", Color.WHITE, page.backdrop())
+        assertEquals("never a white screen before the first page", Color.TRANSPARENT, page.backdrop())
 
         page.answerPage(google, "1")
         assertEquals(Color.TRANSPARENT, page.backdrop())
@@ -152,6 +154,30 @@ class BrowserScreenTest {
         page.answerPage(google, "1")
         page.answerPage("https://a.example/", "1")
         assertEquals("any other site", Color.WHITE, page.backdrop())
+        assertEquals("from the very start", Color.WHITE, browser("https://a.example/").webView()!!.backdrop())
+    }
+
+    @Test
+    fun `a Google page is dressed as it starts, not once it is seen`() {
+        val google = "https://www.google.com/search?q=a"
+        val page = browser("https://a.example/").webView()!!
+        shadowOf(page).webViewClient.onPageStarted(page, "https://b.example/", null)
+        assertFalse(shadowOf(page).lastEvaluatedJavascript.orEmpty().contains("__reweb"))
+        shadowOf(page).webViewClient.onPageStarted(page, google, null)
+        assertTrue(shadowOf(page).lastEvaluatedJavascript.contains("__reweb"))
+    }
+
+    @Test
+    fun `the menu is glass in Glassy only`() {
+        for (finish in Finish.values()) {
+            app.settings.finish = finish
+            browser().findViewById<View>(R.id.menuButton).performClick()
+            settle()
+            val isGlass = ShadowDialog.getLatestDialog().window!!.decorView.background.let {
+                it is SheetGlass || (it as? InsetDrawable)?.drawable is SheetGlass
+            }
+            assertEquals(finish.name, finish == Finish.GLASSY, isGlass)
+        }
     }
 
     @Test
