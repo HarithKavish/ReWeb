@@ -26,6 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/install_web_app_name"
+            android:textColor="?attr/rwInkQuiet"
             android:textSize="13sp" />
 
         <EditText
@@ -43,6 +44,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="12dp"
             android:text="@string/install_web_app_url"
+            android:textColor="?attr/rwInkQuiet"
             android:textSize="13sp" />
 
         <EditText
@@ -60,6 +62,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="12dp"
             android:text="@string/install_web_app_ua"
+            android:textColor="?attr/rwInkQuiet"
             android:textSize="13sp" />
 
         <Spinner
@@ -72,7 +75,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="14dp"
             android:text="@string/install_web_app_note"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textColor="?attr/rwInkQuiet"
             android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

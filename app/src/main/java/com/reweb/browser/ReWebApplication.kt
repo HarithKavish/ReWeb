@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.os.Build
 import android.webkit.WebView
+import androidx.appcompat.app.AppCompatDelegate
 import com.reweb.browser.bookmarks.BookmarkStore
+import com.reweb.browser.data.ReWebDatabase
 import com.reweb.browser.downloads.DownloadStore
 import com.reweb.browser.history.HistoryStore
 import com.reweb.browser.privacy.PrivacyManager
@@ -21,6 +23,9 @@ import com.reweb.browser.webapp.WebAppStore
  * dex size and startup time that matters on the hardware this app targets.
  */
 class ReWebApplication : Application() {
+
+    /** One connection for every store; each used to open the same file for itself. */
+    internal val database: ReWebDatabase by lazy { ReWebDatabase(this) }
 
     val settings: Settings by lazy { Settings(this) }
     val siteSettings: SiteSettingsStore by lazy { SiteSettingsStore(this) }
@@ -40,6 +45,7 @@ class ReWebApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        applyThemeMode()
 
         // Multiple processes cannot share one WebView data directory. ReWeb is
         // single-process today, but naming the directory explicitly makes that a
@@ -47,6 +53,11 @@ class ReWebApplication : Application() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             runCatching { WebView.setDataDirectorySuffix("reweb") }
         }
+    }
+
+    /** Light, dark or the phone's own; open screens change at once. */
+    fun applyThemeMode() {
+        AppCompatDelegate.setDefaultNightMode(settings.themeMode.nightMode)
     }
 
     override fun onTrimMemory(level: Int) {

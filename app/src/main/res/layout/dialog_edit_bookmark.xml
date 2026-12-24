@@ -13,6 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/bookmark_title_hint"
+        android:textColor="?attr/rwInkQuiet"
         android:textSize="13sp" />
 
     <EditText
@@ -30,6 +31,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="12dp"
         android:text="@string/bookmark_url_hint"
+        android:textColor="?attr/rwInkQuiet"
         android:textSize="13sp" />
 
     <EditText

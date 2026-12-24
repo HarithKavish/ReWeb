@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a tile in the browser menu does; see ui/MenuSheet.kt. -->
+<resources>
+    <item name="menu_new_tab" type="id" />
+    <item name="menu_new_private_tab" type="id" />
+    <item name="menu_bookmark" type="id" />
+    <item name="menu_desktop_site" type="id" />
+    <item name="menu_install_web_app" type="id" />
+    <item name="menu_share" type="id" />
+    <item name="menu_copy_link" type="id" />
+    <item name="menu_open_in_browser" type="id" />
+    <item name="menu_bookmarks" type="id" />
+    <item name="menu_history" type="id" />
+    <item name="menu_downloads" type="id" />
+    <item name="menu_web_apps" type="id" />
+    <item name="menu_diagnostics" type="id" />
+    <item name="menu_settings" type="id" />
+</resources>

@@ -11,23 +11,23 @@ import android.view.View
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.reweb.browser.R
-import com.reweb.browser.ReWebApplication
 import com.reweb.browser.browser.BrowserActivity
 import com.reweb.browser.browser.UrlUtils
 import com.reweb.browser.databinding.ActivityListBinding
 import com.reweb.browser.ui.LinkAdapter
 import com.reweb.browser.ui.LinkItem
+import com.reweb.browser.ui.LookActivity
 import java.text.DateFormat
 import java.util.Date
 
-class HistoryActivity : AppCompatActivity() {
+class HistoryActivity : LookActivity() {
 
     private lateinit var binding: ActivityListBinding
     private lateinit var adapter: LinkAdapter
-    private val store: HistoryStore by lazy { (application as ReWebApplication).historyStore }
+    private val store: HistoryStore by lazy { app.historyStore }
+    private val search = Runnable { refresh() }
     private val timeFormat: DateFormat by lazy {
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
     }
@@ -44,19 +44,29 @@ class HistoryActivity : AppCompatActivity() {
         )
         binding.list.layoutManager = LinearLayoutManager(this)
         binding.list.adapter = adapter
+        binding.list.clipToOutline = true
         binding.emptyView.setText(R.string.history_empty)
 
         binding.searchField.visibility = View.VISIBLE
         binding.searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = refresh()
+            override fun afterTextChanged(s: Editable?) {
+                // One search per pause in typing: each reads the whole table.
+                binding.searchField.removeCallbacks(search)
+                binding.searchField.postDelayed(search, SEARCH_PAUSE_MS)
+            }
         })
     }
 
     override fun onResume() {
         super.onResume()
         refresh()
+    }
+
+    override fun onDestroy() {
+        binding.searchField.removeCallbacks(search)
+        super.onDestroy()
     }
 
     private fun refresh() {
@@ -117,10 +127,6 @@ class HistoryActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        android.R.id.home -> {
-            finish()
-            true
-        }
         MENU_CLEAR_ALL -> {
             confirmClearAll()
             true
@@ -142,6 +148,7 @@ class HistoryActivity : AppCompatActivity() {
     }
 
     private companion object {
+        const val SEARCH_PAUSE_MS = 150L
         const val MENU_OPEN = 1
         const val MENU_DELETE = 2
         const val MENU_CLEAR_ALL = 3

@@ -3,44 +3,57 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="12dp">
 
+    <include layout="@layout/part_sheet_handle" />
+
+    <TextView
+        android:id="@+id/tabsTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:textColor="?attr/rwInk"
+        android:textSize="20sp"
+        tools:targetApi="28"
+        tools:text="Tabs (3)" />
+
+    <!-- The weight lets a long list shrink so that the buttons under it are always in reach. -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/tabList"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxHeight="360dp"
+        android:layout_weight="1"
         android:scrollbars="vertical" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/divider" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="4dp">
+        android:paddingTop="12dp">
 
         <Button
             android:id="@+id/newTabButton"
-            style="?android:attr/borderlessButtonStyle"
+            style="@style/TonalButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:text="@string/tabs_new"
-            android:textSize="14sp"
-            tools:ignore="ButtonStyle" />
+            android:text="@string/tabs_new" />
 
         <Button
             android:id="@+id/newPrivateTabButton"
-            style="?android:attr/borderlessButtonStyle"
+            style="@style/TonalButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:text="@string/tabs_new_private"
-            android:textSize="14sp"
-            tools:ignore="ButtonStyle" />
+            android:text="@string/tabs_new_private" />
     </LinearLayout>
 </LinearLayout>

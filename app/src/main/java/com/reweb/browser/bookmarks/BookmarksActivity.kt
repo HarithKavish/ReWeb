@@ -4,27 +4,25 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MenuItem
 import android.view.View
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.reweb.browser.R
-import com.reweb.browser.ReWebApplication
 import com.reweb.browser.browser.BrowserActivity
 import com.reweb.browser.browser.UrlUtils
 import com.reweb.browser.databinding.ActivityListBinding
 import com.reweb.browser.databinding.DialogEditBookmarkBinding
 import com.reweb.browser.ui.LinkAdapter
 import com.reweb.browser.ui.LinkItem
+import com.reweb.browser.ui.LookActivity
 
-class BookmarksActivity : AppCompatActivity() {
+class BookmarksActivity : LookActivity() {
 
     private lateinit var binding: ActivityListBinding
     private lateinit var adapter: LinkAdapter
-    private val store: BookmarkStore by lazy { (application as ReWebApplication).bookmarkStore }
+    private val store: BookmarkStore by lazy { app.bookmarkStore }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +36,7 @@ class BookmarksActivity : AppCompatActivity() {
         )
         binding.list.layoutManager = LinearLayoutManager(this)
         binding.list.adapter = adapter
+        binding.list.clipToOutline = true
         binding.emptyView.setText(R.string.bookmarks_empty)
     }
 
@@ -120,14 +119,6 @@ class BookmarksActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.action_cancel, null)
             .show()
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) {
-            finish()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
     }
 
     private companion object {

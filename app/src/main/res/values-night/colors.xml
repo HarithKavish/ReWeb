@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#CEDFE6</color>
+    <color name="on_primary">#081F29</color>
+
+    <color name="page">#000000</color>
+    <color name="card">#121A1F</color>
+    <color name="sheet">#121A1F</color>
+    <color name="sheet_card">#1C262C</color>
+    <color name="field">#212B32</color>
+    <color name="tonal">#2C3940</color>
+    <color name="hairline">#2C3338</color>
+    <color name="ink">#EEF2F4</color>
+    <color name="ink_quiet">#A4AFB6</color>
+
+    <color name="glass_veil_blurred">#B3060A0D</color>
+    <color name="glass_veil_plain">#D6060A0D</color>
+    <color name="glass_card">#8C1C272E</color>
+    <color name="glass_field">#8C1C272E</color>
+    <color name="glass_tonal">#33CEDFE6</color>
+    <color name="glass_hairline">#33EEF2F4</color>
+    <color name="glass_ink_quiet">#C8D1D6</color>
+
+    <color name="good">#8FCBA8</color>
+    <color name="caution">#D9BE8A</color>
+    <color name="danger">#E8A08C</color>
+    <color name="good_tint">#1F8FCBA8</color>
+    <color name="caution_tint">#1FD9BE8A</color>
+    <color name="danger_tint">#1FE8A08C</color>
+
+    <color name="status_bar_legacy">#000000</color>
+</resources>

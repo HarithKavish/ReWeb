@@ -3,6 +3,7 @@ package com.reweb.browser.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.reweb.browser.ReWebApplication
 
 /**
  * The app's only database.
@@ -74,6 +75,10 @@ internal class ReWebDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     companion object {
+        /** The app's own connection, or one of its own for a caller outside the app. */
+        fun of(context: Context): ReWebDatabase =
+            (context.applicationContext as? ReWebApplication)?.database ?: ReWebDatabase(context)
+
         const val DATABASE_NAME = "reweb.db"
         const val DATABASE_VERSION = 1
 

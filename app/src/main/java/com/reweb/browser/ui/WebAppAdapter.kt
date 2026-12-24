@@ -38,6 +38,7 @@ class WebAppAdapter(
             val icon = iconProvider(profile)
             if (icon != null) binding.icon.setImageBitmap(icon)
             else binding.icon.setImageResource(R.drawable.ic_globe)
+            binding.icon.clipToOutline = true
 
             binding.root.setOnClickListener { onClick(profile) }
             binding.root.setOnLongClickListener { anchor ->

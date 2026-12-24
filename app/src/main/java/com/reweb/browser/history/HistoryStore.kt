@@ -23,7 +23,7 @@ data class HistoryEntry(
  */
 class HistoryStore(context: Context) {
 
-    private val helper = ReWebDatabase(context)
+    private val helper = ReWebDatabase.of(context)
 
     /**
      * Records a visit, collapsing repeats: revisiting the URL that is already the
@@ -129,6 +129,12 @@ class HistoryStore(context: Context) {
 
     /** Distinct most-recent URLs, for the home page's "Recent sites" row. */
     fun recentDistinctSites(limit: Int = 8): List<HistoryEntry> {
+        // The newest rows nearly always hold enough different sites, and the index gives
+        // them directly; grouping the whole table is only for when they do not.
+        val newest = recent(NEWEST_SCANNED)
+        val distinct = newest.distinctBy { it.url }
+        if (distinct.size >= limit || newest.size < NEWEST_SCANNED) return distinct.take(limit)
+
         val db = helper.readableDatabase
         return db.rawQuery(
             "SELECT MAX(${ReWebDatabase.COLUMN_ID}), ${ReWebDatabase.COLUMN_URL}, " +
@@ -174,15 +180,21 @@ class HistoryStore(context: Context) {
     }
 
     private fun trimToLimit(db: android.database.sqlite.SQLiteDatabase) {
+        // Names the rows to drop, usually one or none. Naming the rows to keep instead
+        // compared every row in the table with all of them, on every page visit.
         db.execSQL(
-            "DELETE FROM ${ReWebDatabase.TABLE_HISTORY} WHERE ${ReWebDatabase.COLUMN_ID} NOT IN (" +
+            "DELETE FROM ${ReWebDatabase.TABLE_HISTORY} WHERE ${ReWebDatabase.COLUMN_ID} IN (" +
                 "SELECT ${ReWebDatabase.COLUMN_ID} FROM ${ReWebDatabase.TABLE_HISTORY} " +
-                "ORDER BY ${ReWebDatabase.COLUMN_VISITED_AT} DESC, ${ReWebDatabase.COLUMN_ID} DESC LIMIT $MAX_ENTRIES)"
+                "ORDER BY ${ReWebDatabase.COLUMN_VISITED_AT} DESC, ${ReWebDatabase.COLUMN_ID} DESC " +
+                "LIMIT -1 OFFSET $MAX_ENTRIES)"
         )
     }
 
     companion object {
         const val MAX_ENTRIES = 3000
+
+        /** How many of the newest rows the home page looks through for different sites. */
+        internal const val NEWEST_SCANNED = 200
 
         /**
          * URLs that must never reach the history table. `data:` documents are how

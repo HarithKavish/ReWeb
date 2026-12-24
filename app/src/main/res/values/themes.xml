@@ -5,16 +5,73 @@
       Built on Theme.AppCompat.DayNight.NoActionBar rather than a Material theme:
       the app uses no Material components, and pulling in that library for a theme
       alone would add roughly a megabyte to the APK for no functional gain.
+
+      Status and navigation bar colours are set in ui/Look.kt, since what they may be
+      depends on the Android version, the look and whether the tab is private.
     -->
     <style name="Theme.ReWeb" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryDark">@color/primary_dark</item>
+        <item name="colorPrimaryDark">@color/status_bar_legacy</item>
         <item name="colorAccent">@color/primary</item>
-        <item name="android:windowBackground">@color/page_background</item>
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="rwCard">@color/card</item>
+        <item name="rwField">@color/field</item>
+        <item name="rwTonal">@color/tonal</item>
+        <item name="rwHairline">@color/hairline</item>
+        <item name="rwInk">@color/ink</item>
+        <item name="rwInkQuiet">@color/ink_quiet</item>
+        <item name="rwIslandElevation">@dimen/island_elevation</item>
+        <item name="colorControlNormal">?attr/rwInk</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">?attr/rwInkQuiet</item>
+        <item name="android:textColorHint">?attr/rwInkQuiet</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.ReWeb.Dialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.ReWeb.Dialog</item>
+        <item name="android:popupMenuStyle">@style/PopupMenu.ReWeb</item>
+        <item name="popupMenuStyle">@style/PopupMenu.ReWeb</item>
         <!-- Legacy GPUs render overdraw badly; a flat window costs less to compose. -->
         <item name="android:windowDisablePreview">false</item>
+    </style>
+
+    <!-- Settings and the list screens: the same look with a plain title bar. -->
+    <style name="Theme.ReWeb.Settings">
+        <item name="windowActionBar">true</item>
+        <item name="windowNoTitle">false</item>
+        <item name="actionBarStyle">@style/ActionBar.ReWeb</item>
+        <item name="actionBarSize">60dp</item>
+        <item name="actionBarTheme">@style/ThemeOverlay.ReWeb.ActionBar</item>
+        <item name="actionBarPopupTheme">@null</item>
+    </style>
+
+    <!--
+      Glassy: Android draws the phone's wallpaper behind the window. The veil over it is the
+      window's background and is set in ui/Look.kt, thicker where the phone does not blur.
+      What floats over other content (dialogs, sheets, menus) stays solid, to be readable.
+    -->
+    <style name="Theme.ReWeb.Glass" parent="Theme.ReWeb">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowIsTranslucent">@bool/glass_translucent</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="rwCard">@color/glass_card</item>
+        <item name="rwField">@color/glass_field</item>
+        <item name="rwTonal">@color/glass_tonal</item>
+        <item name="rwHairline">@color/glass_hairline</item>
+        <item name="rwInkQuiet">@color/glass_ink_quiet</item>
+        <item name="rwIslandElevation">0dp</item>
+    </style>
+
+    <style name="Theme.ReWeb.Settings.Glass">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowIsTranslucent">@bool/glass_translucent</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="rwCard">@color/glass_card</item>
+        <item name="rwField">@color/glass_field</item>
+        <item name="rwTonal">@color/glass_tonal</item>
+        <item name="rwHairline">@color/glass_hairline</item>
+        <item name="rwInkQuiet">@color/glass_ink_quiet</item>
+        <item name="rwIslandElevation">0dp</item>
     </style>
 
     <style name="Theme.ReWeb.Transparent" parent="Theme.ReWeb">
@@ -25,10 +82,62 @@
         <item name="android:backgroundDimEnabled">false</item>
     </style>
 
-    <style name="Theme.ReWeb.Settings" parent="Theme.AppCompat.DayNight">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryDark">@color/primary_dark</item>
+    <style name="ActionBar.ReWeb" parent="Widget.AppCompat.ActionBar">
+        <item name="background">@android:color/transparent</item>
+        <item name="elevation">0dp</item>
+        <item name="titleTextStyle">@style/ActionBarTitle</item>
+    </style>
+
+    <style name="ActionBarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="ThemeOverlay.ReWeb.ActionBar" parent="ThemeOverlay.AppCompat.ActionBar">
+        <item name="colorControlNormal">@color/ink</item>
+    </style>
+
+    <!-- Solid in both styles: the overlay puts the solid planes and inks back. -->
+    <style name="ThemeOverlay.ReWeb.Dialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
         <item name="colorAccent">@color/primary</item>
+        <item name="rwCard">@color/card</item>
+        <item name="rwField">@color/field</item>
+        <item name="rwTonal">@color/tonal</item>
+        <item name="rwHairline">@color/hairline</item>
+        <item name="rwInkQuiet">@color/ink_quiet</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_quiet</item>
+        <item name="android:windowAnimationStyle">@style/Animation.ReWeb.Dialog</item>
+    </style>
+
+    <!-- A panel that rises from the bottom edge: the menu and the tabs. See ui/Sheet.kt. -->
+    <style name="ThemeOverlay.ReWeb.Sheet" parent="ThemeOverlay.ReWeb.Dialog">
+        <item name="android:windowBackground">@drawable/bg_sheet</item>
+        <item name="rwCard">@color/sheet_card</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowMinWidthMajor">100%</item>
+        <item name="android:windowMinWidthMinor">100%</item>
+        <item name="android:windowAnimationStyle">@style/Animation.ReWeb.Sheet</item>
+    </style>
+
+    <style name="Animation.ReWeb.Sheet" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_out</item>
+    </style>
+
+    <style name="Animation.ReWeb.Dialog" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/dialog_out</item>
+    </style>
+
+    <style name="PopupMenu.ReWeb" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_popup</item>
+        <item name="android:popupElevation">6dp</item>
     </style>
 
     <style name="ToolbarButton">
@@ -39,31 +148,49 @@
         <item name="android:scaleType">fitCenter</item>
     </style>
 
+    <!-- A full-width action that is not the main one: rounded and tonal. -->
+    <style name="TonalButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:background">@drawable/bg_tonal_button</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="HomeEmpty">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:textColor">?attr/rwInkQuiet</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <style name="SettingRowTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textColor">?attr/rwInk</item>
     </style>
 
     <style name="SettingRowSummary">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:textColor">?attr/rwInkQuiet</item>
         <item name="android:paddingTop">2dp</item>
     </style>
 
     <style name="SectionHeader">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/primary</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">20dp</item>
-        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/rwInk</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">22dp</item>
+        <item name="android:paddingBottom">8dp</item>
     </style>
 </resources>

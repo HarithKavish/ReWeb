@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.reweb.browser.browser.SearchEngine
 import com.reweb.browser.browser.UserAgentMode
+import com.reweb.browser.ui.Finish
+import com.reweb.browser.ui.ThemeMode
 
 /**
  * Application preferences, stored in a single SharedPreferences file.
@@ -16,6 +18,21 @@ class Settings(context: Context) {
 
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    // --- Personalisation ---
+
+    var themeMode: ThemeMode
+        get() = enumOf(KEY_THEME_MODE, ThemeMode.SYSTEM)
+        set(value) = prefs.edit().putString(KEY_THEME_MODE, value.name).apply()
+
+    var finish: Finish
+        get() = enumOf(KEY_FINISH, Finish.DEFAULT)
+        set(value) = prefs.edit().putString(KEY_FINISH, value.name).apply()
+
+    private inline fun <reified T : Enum<T>> enumOf(key: String, default: T): T {
+        val stored = prefs.getString(key, null)
+        return enumValues<T>().firstOrNull { it.name == stored } ?: default
+    }
 
     // --- General ---
 
@@ -122,6 +139,8 @@ class Settings(context: Context) {
         const val MAX_RESTORED_TABS = 20
         const val DEFAULT_DOWNLOAD_SUBDIR = "ReWeb"
 
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_FINISH = "finish"
         private const val KEY_HOME_PAGE = "home_page"
         private const val KEY_SEARCH_ENGINE = "search_engine"
         private const val KEY_CUSTOM_SEARCH_TEMPLATE = "custom_search_template"

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The planes and inks of a screen. They are theme attributes, not colours, because the
+  same layouts are drawn in two styles: Default (solid) and Glassy (see-through panes over
+  the wallpaper). Light and dark come from values/ and values-night/ in both.
+-->
+<resources>
+    <!-- Cards, the bottom island, grouped rows. -->
+    <attr name="rwCard" format="color" />
+    <!-- Text fields and the address pill. -->
+    <attr name="rwField" format="color" />
+    <!-- The chosen part of a pill, icon badges, the active tab. -->
+    <attr name="rwTonal" format="color" />
+    <attr name="rwHairline" format="color" />
+    <attr name="rwInk" format="color" />
+    <attr name="rwInkQuiet" format="color" />
+    <!-- Zero in Glassy: a shadow shows through a see-through pane as a dirty edge. -->
+    <attr name="rwIslandElevation" format="dimension" />
+</resources>

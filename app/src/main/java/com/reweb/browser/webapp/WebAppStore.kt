@@ -3,6 +3,7 @@ package com.reweb.browser.webapp
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import com.reweb.browser.browser.UrlUtils
 import com.reweb.browser.browser.UserAgentMode
 import org.json.JSONArray
@@ -93,6 +94,9 @@ class WebAppStore(context: Context) {
     private val storeFile = File(appContext.filesDir, FILE_NAME)
     private val iconDir = File(appContext.filesDir, ICON_DIR)
 
+    /** Decoded icons, so that showing the start screen does not decode every one again. */
+    private val icons = LruCache<String, Bitmap>(MAX_CACHED_ICONS)
+
     @Volatile
     private var cache: List<WebAppProfile>? = null
 
@@ -163,9 +167,11 @@ class WebAppStore(context: Context) {
 
     fun icon(profile: WebAppProfile): Bitmap? {
         val name = profile.iconFileName ?: return null
+        icons.get(name)?.let { return it }
         val file = File(iconDir, name)
         if (!file.exists()) return null
         return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+            ?.also { icons.put(name, it) }
     }
 
     fun clear() {
@@ -221,6 +227,7 @@ class WebAppStore(context: Context) {
 
     private fun deleteIcon(fileName: String?) {
         if (fileName.isNullOrBlank()) return
+        icons.remove(fileName)
         runCatching { File(iconDir, fileName).delete() }
     }
 
@@ -228,5 +235,6 @@ class WebAppStore(context: Context) {
         const val FILE_NAME = "webapps.json"
         const val ICON_DIR = "webapp_icons"
         const val MAX_ICON_PX = 192
+        private const val MAX_CACHED_ICONS = 16
     }
 }

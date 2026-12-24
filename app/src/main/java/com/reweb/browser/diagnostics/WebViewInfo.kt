@@ -44,16 +44,39 @@ data class WebViewInfo(
             "org.chromium.webview_shell"
         )
 
-        /**
-         * Reads the installed WebView. Must be called after a WebView has been
-         * constructed at least once, or [userAgentFallback] is used.
-         */
-        fun read(context: Context, userAgentFallback: String? = null): WebViewInfo {
-            val userAgent = userAgentFallback
-                ?: runCatching { WebView(context).let { view -> view.settings.userAgentString.also { view.destroy() } } }
-                    .getOrNull()
-                ?: System.getProperty("http.agent").orEmpty()
+        private val CHROMIUM_VERSION = Regex("""\d+\.\d+\.\d+\.\d+""")
 
+        /**
+         * Reads the installed WebView, building one to ask only if [knownUserAgent] and
+         * the provider's package between them do not say.
+         */
+        fun read(context: Context, knownUserAgent: String? = null): WebViewInfo =
+            readIfKnown(context, knownUserAgent)
+                ?: describe(
+                    context,
+                    runCatching {
+                        WebView(context).let { view -> view.settings.userAgentString.also { view.destroy() } }
+                    }.getOrNull() ?: System.getProperty("http.agent").orEmpty()
+                )
+
+        /**
+         * The same facts without building a WebView, which is the slowest thing the app
+         * does, or null when they are not known yet.
+         */
+        fun readIfKnown(context: Context, knownUserAgent: String?): WebViewInfo? {
+            if (!knownUserAgent.isNullOrBlank()) return describe(context, knownUserAgent)
+            // On Android 7 Chrome is the provider while a WebView package is installed
+            // too, and there is no way to ask which is in use.
+            if (Build.VERSION.SDK_INT in Build.VERSION_CODES.N..Build.VERSION_CODES.N_MR1) return null
+            val version = currentWebViewPackage(context)?.second?.takeIf { CHROMIUM_VERSION.matches(it) }
+                ?: return null
+            return describe(context, "").copy(
+                chromiumMajorVersion = version.substringBefore('.').toIntOrNull(),
+                chromiumFullVersion = version
+            )
+        }
+
+        private fun describe(context: Context, userAgent: String): WebViewInfo {
             val packageInfo = currentWebViewPackage(context)
             return WebViewInfo(
                 packageName = packageInfo?.first,

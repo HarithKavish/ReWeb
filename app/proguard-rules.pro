@@ -4,18 +4,9 @@
 # optimized rules do the heavy lifting. The entries below cover the few places
 # where the framework instantiates our classes by name.
 
-# Views inflated from XML are resolved reflectively by LayoutInflater.
--keep public class * extends android.view.View {
-    public <init>(android.content.Context);
-    public <init>(android.content.Context, android.util.AttributeSet);
-    public <init>(android.content.Context, android.util.AttributeSet, int);
-}
-
-# Activities/Services/Receivers named in the manifest.
--keep public class * extends android.app.Activity
--keep public class * extends android.app.Service
--keep public class * extends android.content.BroadcastReceiver
--keep public class * extends android.app.Application
+# Views named in layouts and the activities, services and application named in the
+# manifest are kept by the rules the build derives from those files. Keeping every View
+# and Activity by hand also kept the ones in libraries that nothing here uses.
 
 # Strip verbose logging from release builds. ReWeb never logs URLs, cookies or
 # credentials, but this guarantees debug-level chatter cannot survive shrinking.

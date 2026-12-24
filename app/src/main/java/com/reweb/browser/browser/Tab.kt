@@ -51,8 +51,11 @@ class Tab(
     var canGoBack: Boolean = false
     var canGoForward: Boolean = false
 
-    /** True when the engine has been destroyed but the tab is still listed. */
-    val isSuspended: Boolean get() = engine == null
+    /**
+     * True when this tab has a page but no engine to show it with. A tab that has only
+     * ever shown the start screen has no engine either, and nothing was taken from it.
+     */
+    val isSuspended: Boolean get() = engine == null && (url != null || savedState != null)
 
     fun displayTitle(): String {
         title?.takeIf { it.isNotBlank() }?.let { return it }

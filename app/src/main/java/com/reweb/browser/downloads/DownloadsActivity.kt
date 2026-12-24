@@ -9,20 +9,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.reweb.browser.R
-import com.reweb.browser.ReWebApplication
 import com.reweb.browser.databinding.ActivityListBinding
 import com.reweb.browser.databinding.ItemDownloadBinding
+import com.reweb.browser.ui.LookActivity
 
-class DownloadsActivity : AppCompatActivity() {
+class DownloadsActivity : LookActivity() {
 
     private lateinit var binding: ActivityListBinding
     private lateinit var adapter: DownloadAdapter
     private lateinit var controller: DownloadController
-    private val app: ReWebApplication get() = application as ReWebApplication
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +35,7 @@ class DownloadsActivity : AppCompatActivity() {
         )
         binding.list.layoutManager = LinearLayoutManager(this)
         binding.list.adapter = adapter
+        binding.list.clipToOutline = true
         binding.emptyView.setText(R.string.downloads_empty)
     }
 
@@ -93,10 +92,6 @@ class DownloadsActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        android.R.id.home -> {
-            finish()
-            true
-        }
         MENU_CLEAR -> {
             app.downloadStore.clear()
             refresh()

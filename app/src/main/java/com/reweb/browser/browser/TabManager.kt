@@ -90,7 +90,7 @@ class TabManager(
 
     fun setActiveTab(id: Long): Tab? {
         val tab = tabsInternal.firstOrNull { it.id == id } ?: return null
-        if (activeTabId == id && tab.engine != null) return tab
+        if (activeTabId == id && (tab.engine != null || tab.isShowingHome)) return tab
 
         activeTabId?.let { previousId ->
             tabsInternal.firstOrNull { it.id == previousId }?.engine?.setActive(false)
@@ -98,17 +98,28 @@ class TabManager(
 
         activeTabId = id
         tab.lastActiveAt = System.currentTimeMillis()
-        ensureEngine(tab)
+        ensureEngineForPage(tab)
         tab.engine?.setActive(true)
         notify { it.onActiveTabChanged(tab) }
         return tab
     }
 
     /**
+     * A tab on the start screen gets its engine when it first opens a page. Building a
+     * WebView is the slowest and largest thing the app does, and there is nothing to show in it.
+     */
+    private fun ensureEngineForPage(tab: Tab) {
+        if (!tab.isShowingHome) ensureEngine(tab)
+    }
+
+    /**
      * Guarantees [tab] has a live engine, restoring its saved navigation state or
      * reloading its last URL. Returns null only if the engine could not be built.
+     *
+     * [reloadLastUrl] is false for a caller about to load something else, which would
+     * otherwise fetch the old page only to throw it away.
      */
-    fun ensureEngine(tab: Tab): BrowserEngine? {
+    fun ensureEngine(tab: Tab, reloadLastUrl: Boolean = true): BrowserEngine? {
         tab.engine?.let { return it }
 
         val engine = try {
@@ -123,7 +134,7 @@ class TabManager(
         enforceEngineBudget(protecting = tab)
 
         val restored = tab.savedState?.let { engine.restoreState(it) } ?: false
-        if (!restored) {
+        if (!restored && reloadLastUrl) {
             // Either the tab was never live, or the platform declined to produce a
             // state bundle. Falling back to the URL loses forward history but keeps
             // the tab usable, which is the important part.
@@ -140,6 +151,13 @@ class TabManager(
      */
     fun suspendTab(tab: Tab): Boolean {
         if (tab.id == activeTabId) return false
+        if (!releaseEngine(tab)) return false
+        notify { it.onTabEngineChanged(tab) }
+        return true
+    }
+
+    /** Saves [tab]'s navigation history and destroys its engine. False if it had none. */
+    private fun releaseEngine(tab: Tab): Boolean {
         val engine = tab.engine ?: return false
 
         tab.url = engine.currentUrl ?: tab.url
@@ -152,9 +170,35 @@ class TabManager(
 
         engine.destroy()
         tab.engine = null
-        notify { it.onTabEngineChanged(tab) }
         return true
     }
+
+    /**
+     * Gives up every tab, private ones and the active one too, so that a new screen can
+     * carry on with them: engines belong to the window they were made for, tabs do not.
+     * Held in memory only, so a private tab still leaves nothing on disk.
+     */
+    fun handOver(): Handover {
+        tabsInternal.forEach { releaseEngine(it) }
+        val handover = Handover(tabsInternal.toList(), activeTabId)
+        tabsInternal.clear()
+        activeTabId = null
+        return handover
+    }
+
+    /** Carries on with the tabs of the screen this one replaces. False if there were none. */
+    fun takeOver(handover: Handover): Boolean {
+        val active = handover.tabs.firstOrNull { it.id == handover.activeTabId }
+            ?: handover.tabs.firstOrNull()
+            ?: return false
+        tabsInternal.addAll(handover.tabs)
+        nextId = tabsInternal.maxOf { it.id } + 1
+        notify { it.onTabListChanged() }
+        setActiveTab(active.id)
+        return true
+    }
+
+    class Handover(val tabs: List<Tab>, val activeTabId: Long?)
 
     fun closeTab(id: Long): Boolean {
         val index = tabsInternal.indexOfFirst { it.id == id }
@@ -169,7 +213,7 @@ class TabManager(
             val next = tabsInternal.getOrNull(index - 1) ?: tabsInternal.getOrNull(index)
             activeTabId = next?.id
             if (next != null) {
-                ensureEngine(next)
+                ensureEngineForPage(next)
                 next.engine?.setActive(true)
             }
             notify { it.onActiveTabChanged(next) }
