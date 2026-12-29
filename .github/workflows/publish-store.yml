@@ -221,8 +221,11 @@ jobs:
           # Opened with STORE_REPO_PAT, not GITHUB_TOKEN: a pull request made with GITHUB_TOKEN
           # triggers no workflows, so the review and the gate would never run on it.
           BRANCH="feature/release-reweb"
-          git clone "https://x-access-token:${STORE_REPO_PAT}@github.com/HarithKavish/store.git" /tmp/store
-          cd /tmp/store
+          # In the runner's own temp folder, which it empties after every job. A clone in /tmp
+          # stays on a machine that is kept, token included, and the next release fails on it.
+          STORE_DIR=$(mktemp -d -p "$RUNNER_TEMP")
+          git clone "https://x-access-token:${STORE_REPO_PAT}@github.com/HarithKavish/store.git" "$STORE_DIR"
+          cd "$STORE_DIR"
           git remote set-url origin "https://x-access-token:${STORE_REPO_PAT}@github.com/HarithKavish/store.git"
           git fetch -q origin development
           git checkout -q -B "$BRANCH" origin/development
